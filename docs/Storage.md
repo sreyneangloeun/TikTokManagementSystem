@@ -1,0 +1,8 @@
+## Relationships and storage
+
+A user owns videos and writes comments. Each like links one account to one video once. Follows are directed pairs of different users. Each tag can label many videos through video_hashtags. Store tags lowercase without #. A root comment has no parent. The composite parent key keeps replies on the same video. Keep parent links immutable in the service. Deleting a parent removes its replies, including other authors' replies. Deleting users or videos cascades to dependent rows. Removing a tag removes links only.
+
+VARCHAR2 holds short bounded text such as titles. CLOB holds long character data such as bio, caption and comment_text. Use AL32UTF8 for Khmer. BLOB holds exact bytes. The sample builds temporary BLOBs from hex chunks and inserts them into permanent rows. GETLENGTH measures BLOB bytes or CLOB characters.
+
+In the planned upload page, send FormData with title, caption, video and optional thumbnail. Let Axios generate the multipart boundary. Spring will receive MultipartFile, check actual media format and size, then persist bytes via @Lob byte[] and long text via @Lob String. Limit videos to 50 MiB and images to 2 MiB each. Set spring.servlet.multipart.max-file-size=50MB and max-request-size=55MB. Store file_size from the received bytes and duration in seconds. Use metadata projections for lists to avoid loading every BLOB. For playback fetch one binary response with the saved Content-Type, create an object URL in React and revoke it on cleanup. Fetch thumbnails separately. Replace the BLOB, type, length and duration together in one transaction. Delete the video row to remove its LOBs. Whole-file reads use memory per request. Later use JDBC streams and HTTP Range with 206 and Content-Range for seeking.
+

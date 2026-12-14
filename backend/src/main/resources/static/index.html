@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReelLab • Oracle preview</title>
+<style>
+body{background:#101219;color:#f1f4fc;font:16px system-ui;margin:5vh auto;padding:0 6%;max-width:940px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #343848;padding-bottom:20px}
+b{font-size:24px;letter-spacing:-1px}span,a{color:#66e7c3}p{color:#bdc4da;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+article{background:#1e2230;padding:18px;border-radius:20px}video{background:#08090c;width:100%;height:52vh;border-radius:12px}
+</style>
+<header><b>Reel<span>Lab</span></b><a href="/api/health">Oracle status</a></header>
+<h1>Video preview</h1><p id="status">Checking Oracle…</p><main></main>
+<script>
+const statusLine=document.querySelector('#status');
+async function load(){
+ const check=await (await fetch('/api/health')).json();
+ if(check.status!=='UP')throw Error(check.message || 'Missing tables • '+check.missingTables.join(', '));
+ const res=await fetch('/api/videos');
+ if(!res.ok)throw Error('Could not read VIDEOS. Check the schema.');
+ const payload=await res.json();
+ const rows=Array.isArray(payload)?payload:(payload && Array.isArray(payload.items)?payload.items:null);
+ if(!rows)throw Error('Unexpected /api/videos response: expected an array or a paginated object with an items array.');
+ statusLine.textContent='Oracle connected • '+(rows.length?'Latest videos':'No videos yet.');
+ for(const row of rows){
+  const card=document.createElement('article');
+  const video=document.createElement('video');
+  video.controls=true;video.preload='none';video.playsInline=true;
+  video.poster='/api/videos/'+row.id+'/thumbnail';video.src='/api/videos/'+row.id+'/content';
+  const title=document.createElement('h2');title.textContent=row.title;
+  const caption=document.createElement('p');caption.textContent=row.caption;
+  const size=document.createElement('span');size.textContent=row.fileSize.toLocaleString()+' bytes';
+  card.append(video,title,caption,size);document.querySelector('main').append(card);
+ }
+}
+load().catch(error=>statusLine.textContent=error.message);
+</script></html>

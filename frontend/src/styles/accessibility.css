@@ -1,0 +1,64 @@
+/* Shared polish without changing the existing ReelLab layout. */
+html { scroll-behavior: smooth; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 0 0 0 3px #25e6d326; }
+.error-state { overflow-wrap: anywhere; border: 1px solid #ff335f45; border-radius: 12px; }
+.comment-body p, .profile-bio, .video-caption p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+.table-wrap td { max-width: 360px; overflow-wrap: anywhere; }
+.comment-form textarea { min-height: 70px; }
+.form-actions { gap: 12px; flex-wrap: wrap; }
+.notification-panel { max-height: calc(100dvh - 100px); overflow-y: auto; }
+@media (max-width: 1150px) {
+  .home-layout { grid-template-columns: minmax(0,1fr); max-width: 760px; padding-inline: 24px; }
+  .discovery-rail { display: none; }
+  .feed-column { max-width: none; }
+}
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); transition: transform .2s; width: 260px; }
+  .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar-backdrop { position: fixed; inset: 0; z-index: 55; background: #0009; }
+  .mobile-only { display: inline-flex; }
+  .main-shell { margin-left: 0; padding-bottom: 72px; min-width: 0; }
+  .topbar { height: 64px; padding: 0 12px; gap: 10px; }
+  .top-actions { gap: 4px; }
+  .upload-top { display: none; }
+  .global-search { min-width: 0; flex: 1; }
+  .global-search kbd { display: none; }
+  .mobile-bottom { display: flex; align-items: center; justify-content: space-around; position: fixed; inset: auto 0 0; height: 64px; z-index: 50; background: var(--sidebar); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-bottom a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 16px; color: var(--muted); }
+  .mobile-bottom a.active { color: var(--primary); }
+  .page-content { padding: 24px 16px 32px; }
+  .home-layout { padding: 20px 12px 0; }
+  .feed-scroll { height: calc(100dvh - 280px); min-height: 430px; }
+  .feed-header h1 { font-size: 25px; }
+  .feed-tabs > span { display: none; }
+  .feed-navigation { display: none; }
+  .upload-layout, .chart-grid, .two-columns { grid-template-columns: minmax(0,1fr); }
+  .upload-preview { width: 100%; max-width: 340px; margin-inline: auto; }
+  .publish-bar { flex-wrap: wrap; gap: 14px; }
+  .video-grid, .creators-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 12px; }
+  .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .profile-heading { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .profile-buttons { flex-wrap: wrap; }
+  .profile-info { padding-inline: 8px; }
+  .profile-stats { flex-wrap: wrap; gap: 16px; }
+  .auth-page { grid-template-columns: minmax(0,1fr); }
+  .auth-story { display: none; }
+  .auth-form-wrap { padding: 24px; }
+  .notification-panel { right: 12px; left: 12px; width: auto; }
+  .admin-heading { padding: 20px 16px; }
+  .admin-tabs { padding-inline: 16px; }
+}
+@media (max-width: 640px) {
+  .panel { padding: 18px; }
+  .page-header { gap: 16px; flex-wrap: wrap; }
+  .admin-tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
+  .swal2-popup { max-width: calc(100vw - 32px); }
+  .video-controls { gap: 6px; }
+  .toolbar { gap: 10px; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

@@ -1,0 +1,7 @@
+-- Optional. Run once as SYSTEM in XEPDB1 using F5. Use a new password with letters and digits.
+SET VERIFY OFF
+WHENEVER SQLERROR EXIT FAILURE ROLLBACK
+ACCEPT secret CHAR PROMPT 'New REELLAB password: ' HIDE
+CREATE USER reellab IDENTIFIED BY "&secret" DEFAULT TABLESPACE users QUOTA 500M ON users;
+UNDEFINE secret
+GRANT CREATE SESSION, CREATE TABLE, CREATE TRIGGER TO reellab;

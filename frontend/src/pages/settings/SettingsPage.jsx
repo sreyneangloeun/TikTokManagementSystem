@@ -1,0 +1,15 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Sun, Moon, UserRound, LockKeyhole, LogOut, ArrowUpRight } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/client'
+import { PageHeader } from '../../components/common/UI'
+import { fail, toast } from '../../utils/format'
+export default function SettingsPage() {
+  const { user, theme, setTheme, logout } = useAuth(), [busy, setBusy] = useState(false), nav = useNavigate()
+  const password = async e => {
+    e.preventDefault(); if (busy) return; const form = e.currentTarget, data = Object.fromEntries(new FormData(form)); if (data.newPassword !== data.confirm) return fail('New passwords do not match'); setBusy(true)
+    try { await api.put('/auth/password', data); sessionStorage.removeItem('reellab-token'); window.dispatchEvent(new Event('session-expired')); toast('Password changed. Sign in with your new password.'); nav('/login') } catch (e) { fail(e) } finally { setBusy(false) }
+  }
+  return <div className="page-content narrow-page"><PageHeader eyebrow="THE LITTLE DETAILS" title="Make ReelLab yours." text="Your account, appearance, and peace of mind."/><section className="panel settings-panel"><h2><UserRound size={20}/> Account</h2><div className="setting-row"><div><strong>@{user.username}</strong><p>{user.email}</p></div><Link className="btn-secondary" to="/edit-profile">Edit profile <ArrowUpRight size={15}/></Link></div></section><section className="panel settings-panel"><h2><Sun size={20}/> Appearance</h2><p className="muted">Set the mood for your creative space.</p><div className="theme-options"><button className={theme === 'dark' ? 'selected' : ''} onClick={() => setTheme('dark')}><Moon size={24}/><strong>After hours</strong><small>Dark mode</small></button><button className={theme === 'light' ? 'selected' : ''} onClick={() => setTheme('light')}><Sun size={24}/><strong>A fresh start</strong><small>Light mode</small></button></div></section><section className="panel settings-panel"><h2><LockKeyhole size={20}/> Password & security</h2><p className="muted">Changing your password signs out all active sessions.</p><form onSubmit={password}><label>Current password<input type="password" name="currentPassword" autoComplete="current-password" required maxLength={72}/></label><div className="two-columns"><label>New password<input type="password" name="newPassword" minLength={8} maxLength={72} autoComplete="new-password" required/></label><label>Confirm new password<input type="password" name="confirm" minLength={8} maxLength={72} autoComplete="new-password" required/></label></div><button className="btn-primary" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button></form></section><section className="panel settings-panel setting-row"><div><h2><LogOut size={20}/> Log out</h2><p className="muted">See you for your next great idea.</p></div><button className="btn-secondary" onClick={logout}>Log out</button></section></div>
+}

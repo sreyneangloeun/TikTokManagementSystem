@@ -1,0 +1,14 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Camera, Save, Trash2 } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/client'
+import { Avatar, PageHeader } from '../../components/common/UI'
+import { fail, toast } from '../../utils/format'
+export default function EditProfilePage() {
+  const { user, refresh } = useAuth(), nav = useNavigate(), [avatar, setAvatar] = useState(null), [preview, setPreview] = useState(''), [remove, setRemove] = useState(false), [busy, setBusy] = useState(false)
+  useEffect(() => { if (!avatar) { setPreview(''); return }; const url = URL.createObjectURL(avatar); setPreview(url); return () => URL.revokeObjectURL(url) }, [avatar])
+  const choose = file => { if (!file) return; if (file.size > 2097152 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return fail('Choose a JPEG, PNG or WebP image up to 2 MB'); setAvatar(file); setRemove(false) }
+  const submit = async e => { e.preventDefault(); if (busy) return; const data = new FormData(e.currentTarget); if (avatar) data.append('avatar', avatar); data.append('removeAvatar', String(remove)); setBusy(true); try { await api.put('/users/me', data); await refresh(); toast('Profile updated'); nav('/profile') } catch (e) { fail(e) } finally { setBusy(false) } }
+  return <div className="page-content narrow-page"><PageHeader eyebrow="MAKE YOURSELF AT HOME" title="Your profile, your way." text="Let people know a little more about the person behind the reels."/><form className="panel profile-form" onSubmit={submit}><div className="edit-avatar">{preview ? <img className="avatar avatar-large" src={preview} alt="New profile image preview"/> : <Avatar large id={user.id} name={user.username} type={remove ? null : user.profileType} stamp={user.createdAt}/>}<div><label className="btn-secondary file-button"><Camera size={16}/> Change photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => choose(e.target.files[0])} disabled={busy}/></label><small>JPEG, PNG or WebP · 2 MB max</small><button type="button" className="text-button danger" onClick={() => { setAvatar(null); setRemove(true) }} disabled={busy}><Trash2 size={14}/> Remove photo</button></div></div><label>Username<input name="username" defaultValue={user.username} pattern="[a-zA-Z0-9_]{3,50}" required minLength={3} maxLength={50}/></label><label>Email address<input name="email" defaultValue={user.email} type="email" required maxLength={254}/></label><label>Biography<textarea name="bio" defaultValue={user.bio || ''} maxLength={20000} placeholder="Your story. In your own words." rows={5}/><small>English and Khmer supported.</small></label><div className="form-actions"><Link to="/profile" className="btn-secondary">Cancel</Link><button className="btn-primary" disabled={busy}><Save size={16}/>{busy ? 'Saving…' : 'Save changes'}</button></div></form></div>
+}

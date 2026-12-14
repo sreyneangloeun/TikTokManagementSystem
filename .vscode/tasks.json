@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "ReelLab: setup", "type": "shell", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./setup.ps1", "problemMatcher": [] },
+    { "label": "ReelLab: start", "type": "shell", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./start-all.ps1", "problemMatcher": [] },
+    { "label": "ReelLab: stop", "type": "shell", "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./stop-all.ps1", "problemMatcher": [] }
+  ]
+}

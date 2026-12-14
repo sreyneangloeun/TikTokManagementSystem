@@ -1,0 +1,27 @@
+import axios from 'axios'
+export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api', timeout: 60000 })
+api.interceptors.request.use(config => {
+  const token = sessionStorage.getItem('reellab-token')
+  if (token && !/^\/auth\/(login|register)$/.test(config.url)) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+api.interceptors.response.use(r => {
+  if (r.config.method === 'get') {
+    const path = new URL(r.config.url, 'http://reellab.local').pathname.replace(/^\/api/, '')
+    const array = /^\/(users|hashtags|notifications)$/.test(path) || /^\/videos\/\d+\/comments$/.test(path)
+    const page = path === '/videos' || /^\/admin\/(users|comments|hashtags|follows)$/.test(path)
+    if ((array && !Array.isArray(r.data)) || (page && (!Array.isArray(r.data?.items) || typeof r.data.total !== 'number'))) {
+      throw new Error(`Unexpected response from ${path}. Please check the API configuration.`)
+    }
+  }
+  return r
+}, error => {
+  if (error.response?.status === 401 && !/^\/auth\/(login|register)$/.test(error.config?.url || '')) {
+    sessionStorage.removeItem('reellab-token')
+    window.dispatchEvent(new Event('session-expired'))
+  }
+  return Promise.reject(error)
+})
+export const mediaUrl = (id, kind = 'content') => `${api.defaults.baseURL}/videos/${id}/${kind}`
+export const avatarUrl = id => `${api.defaults.baseURL}/users/${id}/avatar`
+export const messageFromError = e => e?.response?.data?.message || e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'Cannot reach ReelLab. Check that the backend is running.' : e?.message) || 'Request failed'
