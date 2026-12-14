@@ -53,8 +53,9 @@ public class SecurityConfig {
     }
     @Bean CorsConfigurationSource corsConfigurationSource(@Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         var config = new CorsConfiguration();
-        config.setAllowedOrigins(frontendUrl.equals("http://localhost:5173")
-            ? List.of(frontendUrl,"http://127.0.0.1:5173") : List.of(frontendUrl));
+        var origins = new java.util.ArrayList<>(List.of(frontendUrl, "https://sreyneangloeun.github.io"));
+        if (frontendUrl.equals("http://localhost:5173")) origins.add("http://127.0.0.1:5173");
+        config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         config.setExposedHeaders(List.of("WWW-Authenticate"));
