@@ -1,6 +1,6 @@
 package edu.reellab;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import edu.reellab.service.SqlStore;
 import java.sql.Clob;
 import java.sql.ResultSet;
