@@ -24,4 +24,9 @@ api.interceptors.response.use(r => {
 })
 export const mediaUrl = (id, kind = 'content') => `${api.defaults.baseURL}/videos/${id}/${kind}`
 export const avatarUrl = id => `${api.defaults.baseURL}/users/${id}/avatar`
-export const messageFromError = e => e?.response?.data?.message || e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'Cannot reach ReelLab. Check that the backend is running.' : e?.message) || 'Request failed'
+export const messageFromError = e => {
+  const status = e?.response?.status
+  if (status === 502 || status === 503) return 'ReelLab is online, but the API service is temporarily unavailable. Please try again in a moment.'
+  if (status === 504) return 'The ReelLab API took too long to respond. Please try again.'
+  return e?.response?.data?.message || e?.response?.data?.error || (e?.code === 'ERR_NETWORK' ? 'Cannot reach ReelLab. Check that the backend is running.' : e?.message) || 'Request failed'
+}

@@ -9,13 +9,53 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 
 .comment-form textarea { min-height: 70px; }
 .form-actions { gap: 12px; flex-wrap: wrap; }
 .notification-panel { max-height: calc(100dvh - 100px); overflow-y: auto; }
+
+/* Viewport-safe shell sizing. The app must remain usable at 100% browser zoom;
+   zooming out should not be required to reveal the sidebar actions. */
+html, body, #root { min-height: 100%; }
+body { overflow-x: hidden; }
+.main-shell { min-width: 0; }
+.sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.topbar, .home-layout, .page-content { min-width: 0; }
+.global-search { max-width: min(350px, 34vw); }
+.feed-scroll { height: clamp(420px, calc(100dvh - 248px), 720px); min-height: 0; }
+.feed-column, .discovery-rail { min-width: 0; }
+.video-frame { max-height: 100%; }
+
+/* Short laptop/browser viewports, including the 100% screenshot supplied by the user. */
+@media (min-width: 901px) and (max-height: 900px) {
+  .sidebar { padding-top: 18px; }
+  .sidebar-brand { margin-bottom: 26px; }
+  .sidebar nav { gap: 2px; }
+  .sidebar nav a { height: 38px; }
+  .sidebar-divider { margin-block: 15px; }
+  .sidebar-bottom { padding-top: 14px; }
+  .creator-note { margin-bottom: 16px; }
+  .creator-note p { font-size: 14px; margin-top: 7px; }
+  .sidebar-account { padding-block: 11px; }
+  .sidebar-footer { padding-bottom: 10px; }
+  .home-layout { padding-top: 20px; }
+  .feed-header { margin-bottom: 16px; }
+  .feed-tabs { margin-bottom: 16px; }
+  .discovery-rail section { padding-bottom: 15px; margin-bottom: 15px; }
+  .rail-subtitle { margin-bottom: 12px; }
+  .creator-suggestion, .trending-tag, .popular-video { margin-top: 12px; }
+}
+
 @media (max-width: 1150px) {
   .home-layout { grid-template-columns: minmax(0,1fr); max-width: 760px; padding-inline: 24px; }
   .discovery-rail { display: none; }
   .feed-column { max-width: none; }
 }
 @media (max-width: 900px) {
-  .sidebar { transform: translateX(-100%); transition: transform .2s; width: 260px; }
+  .sidebar { transform: translateX(-100%); transition: transform .2s; width: min(280px, 88vw); }
   .sidebar.sidebar-open { transform: translateX(0); }
   .sidebar-backdrop { position: fixed; inset: 0; z-index: 55; background: #0009; }
   .mobile-only { display: inline-flex; }
@@ -23,14 +63,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 
   .topbar { height: 64px; padding: 0 12px; gap: 10px; }
   .top-actions { gap: 4px; }
   .upload-top { display: none; }
-  .global-search { min-width: 0; flex: 1; }
+  .global-search { min-width: 0; max-width: none; flex: 1; }
   .global-search kbd { display: none; }
   .mobile-bottom { display: flex; align-items: center; justify-content: space-around; position: fixed; inset: auto 0 0; height: 64px; z-index: 50; background: var(--sidebar); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
   .mobile-bottom a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 16px; color: var(--muted); }
   .mobile-bottom a.active { color: var(--primary); }
   .page-content { padding: 24px 16px 32px; }
   .home-layout { padding: 20px 12px 0; }
-  .feed-scroll { height: calc(100dvh - 280px); min-height: 430px; }
+  .feed-scroll { height: clamp(380px, calc(100dvh - 280px), 680px); min-height: 0; }
   .feed-header h1 { font-size: 25px; }
   .feed-tabs > span { display: none; }
   .feed-navigation { display: none; }
@@ -51,12 +91,41 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { box-shadow: 
   .admin-tabs { padding-inline: 16px; }
 }
 @media (max-width: 640px) {
+  h1 { font-size: 26px; }
   .panel { padding: 18px; }
   .page-header { gap: 16px; flex-wrap: wrap; }
   .admin-tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .swal2-popup { max-width: calc(100vw - 32px); }
   .video-controls { gap: 6px; }
   .toolbar { gap: 10px; flex-wrap: wrap; }
+  .toolbar > * { min-width: 0; }
+  .toolbar .inline-search { flex-basis: 100%; max-width: none; }
+  .toolbar select { flex: 1; max-width: 100%; }
+  .home-layout { padding-inline: 8px; }
+  .feed-header h1 { font-size: 23px; }
+  .feed-item { gap: 10px; }
+  .video-actions { width: 40px; gap: 12px; }
+  .video-actions > button > span { width: 38px; height: 38px; }
+  .video-actions small { font-size: 8px; }
+  .video-caption { padding-inline: 14px; }
+  .profile-cover { height: 125px; padding: 18px; }
+  .profile-cover > span { font-size: 8px; letter-spacing: 1.2px; }
+  .profile-info { padding-inline: 4px; }
+  .profile-stats { gap: 12px; }
+  .auth-form-wrap { padding-inline: 16px; }
+}
+
+@media (max-width: 420px) {
+  .topbar { padding-inline: 8px; gap: 4px; }
+  .top-actions { gap: 0; }
+  .global-search { padding-inline: 10px; }
+  .global-search input { font-size: 10px; }
+  .global-search svg { width: 15px; }
+  .top-actions .icon-btn { width: 33px; height: 33px; }
+  .feed-tabs { gap: 20px; }
+  .video-frame { max-width: calc(100% - 50px); }
+  .video-caption h2 { font-size: 13px; }
+  .video-caption p { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
