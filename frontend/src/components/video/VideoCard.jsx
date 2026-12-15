@@ -6,30 +6,181 @@ import { useAuth } from '../../context/AuthContext'
 import { Avatar } from '../common/UI'
 import CommentDrawer from '../comments/CommentDrawer'
 import { count, duration, fail, shareVideo, confirm, toast } from '../../utils/format'
+
 export default function VideoCard({ video: initial, removed }) {
-  const [video, setVideo] = useState(initial), [playing, setPlaying] = useState(false), [muted, setMuted] = useState(true), [progress, setProgress] = useState(0), [length, setLength] = useState(initial.duration || 0), [comments, setComments] = useState(false), [busy, setBusy] = useState(false)
-  const ref = useRef(null), container = useRef(null), viewed = useRef(false), { user } = useAuth(), navigate = useNavigate()
+  const savedSound = (() => { try { return localStorage.getItem('reellab-sound') } catch { return null } })()
+  const [video, setVideo] = useState(initial)
+  const [playing, setPlaying] = useState(false)
+  const [muted, setMuted] = useState(savedSound === 'muted')
+  const [volume, setVolume] = useState(1)
+  const [progress, setProgress] = useState(0)
+  const [length, setLength] = useState(initial.duration || 0)
+  const [comments, setComments] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const ref = useRef(null)
+  const container = useRef(null)
+  const viewed = useRef(false)
+  const mutedRef = useRef(muted)
+  const volumeRef = useRef(volume)
+  const { user } = useAuth()
+  const navigate = useNavigate()
+
   useEffect(() => setVideo(initial), [initial])
+
+  useEffect(() => {
+    mutedRef.current = muted
+    volumeRef.current = volume
+    if (ref.current) {
+      ref.current.muted = muted
+      ref.current.volume = volume
+    }
+  }, [muted, volume])
+
+  const rememberSound = value => {
+    try { localStorage.setItem('reellab-sound', value ? 'muted' : 'on') } catch {}
+  }
+
+  const playFocused = element => {
+    element.muted = mutedRef.current
+    element.volume = volumeRef.current
+    element.play().catch(() => {
+      // Autoplay with sound can be blocked until the user interacts once.
+      element.muted = true
+      mutedRef.current = true
+      setMuted(true)
+      element.play().catch(() => {})
+    })
+  }
+
   useEffect(() => {
     const element = ref.current
-    const observer = new IntersectionObserver(([entry]) => { if (entry.intersectionRatio >= .65) { element.play().catch(() => {}); } else element.pause() }, { threshold: [.2, .65] })
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= .65) playFocused(element)
+      else element.pause()
+    }, { threshold: [.2, .65] })
     observer.observe(element)
     const visibility = () => { if (document.hidden) element.pause() }
     document.addEventListener('visibilitychange', visibility)
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', visibility); element.pause() }
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', visibility)
+      element.pause()
+    }
   }, [])
-  const requireUser = () => { if (!user) { navigate('/login'); return false } return true }
-  const reload = async () => { try { const { data } = await api.get(`/videos/${video.id}`); setVideo(data) } catch (e) { fail(e) } }
-  const react = async kind => {
-    if (!requireUser() || busy) return; setBusy(true)
-    const active = kind === 'like' ? !!Number(video.liked) : !!Number(video.bookmarked)
-    try { const { data } = await api[active ? 'delete' : 'put'](`/videos/${video.id}/${kind}`); if (kind === 'like') setVideo(v => ({ ...v, liked: active ? 0 : 1, likeCount: data.likeCount })); else { setVideo(v => ({ ...v, bookmarked: active ? 0 : 1 })); toast(active ? 'Removed from saved' : 'Saved to your profile') } } catch (e) { fail(e) } finally { setBusy(false) }
+
+  const toggleSound = () => {
+    const nextMuted = !mutedRef.current
+    mutedRef.current = nextMuted
+    setMuted(nextMuted)
+    rememberSound(nextMuted)
+    if (!ref.current) return
+    ref.current.muted = nextMuted
+    ref.current.volume = volumeRef.current
+    if (!nextMuted) {
+      ref.current.play().catch(() => {
+        mutedRef.current = true
+        setMuted(true)
+        rememberSound(true)
+      })
+    }
   }
-  const follow = async () => { if (!requireUser() || busy) return; setBusy(true); try { await api[Number(video.following) ? 'delete' : 'put'](`/users/${video.userId}/follow`); setVideo(v => ({ ...v, following: Number(v.following) ? 0 : 1 })) } catch (e) { fail(e) } finally { setBusy(false) } }
-  const toggle = () => { const v = ref.current; if (v.paused) v.play().catch(fail); else v.pause() }
-  const remove = async () => { if (!await confirm('Delete this video?', 'Its likes, comments and bookmarks will also be removed.')) return; try { await api.delete(`/videos/${video.id}`); toast('Video deleted'); removed?.() } catch (e) { fail(e) } }
-  return <article className="feed-item" ref={container} data-video-id={video.id}><div className="video-frame"><video ref={ref} src={mediaUrl(video.id)} poster={video.thumbnailType ? mediaUrl(video.id, 'thumbnail') : undefined} loop playsInline muted={muted} preload="metadata" onClick={toggle} onLoadedMetadata={e => setLength(e.currentTarget.duration)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={e => {
-    const v = e.currentTarget; setProgress(v.currentTime)
-    if (!viewed.current && v.currentTime >= 1 && user) { viewed.current = true; const key = `viewed-${video.id}`; if (!sessionStorage.getItem(key)) api.post(`/videos/${video.id}/view`).then(() => sessionStorage.setItem(key, '1')).catch(() => {}) }
-  }} aria-label={video.title}/><div className="video-top"><span className="video-tag"><span className="tiny-dot"/> ORIGINAL REEL</span><button className="glass-button" aria-label="Toggle sound" onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button></div>{!playing && <button className="big-play" aria-label="Play video" onClick={toggle}><Play size={32} fill="currentColor"/></button>}<div className="video-caption"><div className="creator-line"><Link to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/><strong>@{video.username}</strong></Link>{user?.id !== video.userId && <button className="follow-small" onClick={follow} disabled={busy}>{Number(video.following) ? 'Following' : '+ Follow'}</button>}</div><h2>{video.title}</h2><p>{video.caption}</p><div className="caption-hashtags">{video.hashtags?.map(tag => <Link key={tag} to={`/explore?tag=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div><div className="audio-line"><span className="audio-bars"><i/><i/><i/><i/></span>Original audio · {video.username}</div></div><div className="video-controls"><button className="glass-button" aria-label={playing ? 'Pause video' : 'Play video'} onClick={toggle}>{playing ? <Pause size={16}/> : <Play size={16}/>}</button><span>{duration(progress)} / {duration(length)}</span><input type="range" aria-label="Video progress" min="0" max={Number.isFinite(length) ? length : 0} step="0.1" value={progress} onChange={e => { ref.current.currentTime = Number(e.target.value) }}/><input className="volume-slider" type="range" aria-label="Volume" min="0" max="1" step="0.05" defaultValue="1" onChange={e => { ref.current.volume = Number(e.target.value); setMuted(Number(e.target.value) === 0) }}/><button className="glass-button" aria-label="Fullscreen" onClick={() => container.current.querySelector('.video-frame').requestFullscreen?.().catch(fail)}><Maximize size={17}/></button></div></div><div className="video-actions"><Link className="action-avatar" to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/></Link><button className={Number(video.liked) ? 'action-active' : ''} disabled={busy} aria-label={Number(video.liked) ? 'Unlike video' : 'Like video'} onClick={() => react('like')}><span><Heart fill={Number(video.liked) ? 'currentColor' : 'none'}/></span><small>{count(video.likeCount)}</small></button><button aria-label="Open comments" onClick={() => setComments(true)}><span><MessageCircle/></span><small>{count(video.commentCount)}</small></button><button aria-label="Share video" onClick={() => shareVideo(video.id)}><span><Share2/></span><small>Share</small></button><button className={Number(video.bookmarked) ? 'saved-active' : ''} disabled={busy} aria-label={Number(video.bookmarked) ? 'Unsave video' : 'Save video'} onClick={() => react('bookmark')}><span><Bookmark fill={Number(video.bookmarked) ? 'currentColor' : 'none'}/></span><small>Save</small></button><details className="video-more"><summary aria-label="More video options"><MoreHorizontal/></summary><div className="dropdown-menu-custom"><Link to={`/watch/${video.id}`}><ArrowUpRight size={15}/> Open video</Link>{user && (user.id === video.userId || user.role === 'ADMIN') && <><Link to={`/edit-video/${video.id}`}><Pencil size={15}/> Edit video</Link><button onClick={remove}><Trash2 size={15}/> Delete video</button></>}</div></details></div>{comments && <CommentDrawer video={video} close={() => setComments(false)} changed={reload}/>}</article>
+
+  const changeVolume = event => {
+    const nextVolume = Number(event.target.value)
+    const nextMuted = nextVolume === 0
+    volumeRef.current = nextVolume
+    setVolume(nextVolume)
+    mutedRef.current = nextMuted
+    setMuted(nextMuted)
+    rememberSound(nextMuted)
+    if (!ref.current) return
+    ref.current.volume = nextVolume
+    ref.current.muted = nextMuted
+    if (!nextMuted) ref.current.play().catch(() => {})
+  }
+
+  const requireUser = () => {
+    if (!user) { navigate('/login'); return false }
+    return true
+  }
+
+  const reload = async () => {
+    try { const { data } = await api.get(`/videos/${video.id}`); setVideo(data) } catch (e) { fail(e) }
+  }
+
+  const react = async kind => {
+    if (!requireUser() || busy) return
+    setBusy(true)
+    const active = kind === 'like' ? !!Number(video.liked) : !!Number(video.bookmarked)
+    try {
+      const { data } = await api[active ? 'delete' : 'put'](`/videos/${video.id}/${kind}`)
+      if (kind === 'like') setVideo(v => ({ ...v, liked: active ? 0 : 1, likeCount: data.likeCount }))
+      else { setVideo(v => ({ ...v, bookmarked: active ? 0 : 1 })); toast(active ? 'Removed from saved' : 'Saved to your profile') }
+    } catch (e) { fail(e) } finally { setBusy(false) }
+  }
+
+  const follow = async () => {
+    if (!requireUser() || busy) return
+    setBusy(true)
+    try {
+      await api[Number(video.following) ? 'delete' : 'put'](`/users/${video.userId}/follow`)
+      setVideo(v => ({ ...v, following: Number(v.following) ? 0 : 1 }))
+    } catch (e) { fail(e) } finally { setBusy(false) }
+  }
+
+  const toggle = () => {
+    const element = ref.current
+    if (element.paused) {
+      element.muted = mutedRef.current
+      element.volume = volumeRef.current
+      element.play().catch(fail)
+    } else element.pause()
+  }
+
+  const remove = async () => {
+    if (!await confirm('Delete this video?', 'Its likes, comments and bookmarks will also be removed.')) return
+    try { await api.delete(`/videos/${video.id}`); toast('Video deleted'); removed?.() } catch (e) { fail(e) }
+  }
+
+  return <article className="feed-item" ref={container} data-video-id={video.id}>
+    <div className="video-frame">
+      <video ref={ref} src={mediaUrl(video.id)} poster={video.thumbnailType ? mediaUrl(video.id, 'thumbnail') : undefined} loop playsInline muted={muted} preload="metadata" onClick={toggle} onLoadedMetadata={e => setLength(e.currentTarget.duration)} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={e => {
+        const element = e.currentTarget
+        setProgress(element.currentTime)
+        if (!viewed.current && element.currentTime >= 1 && user) {
+          viewed.current = true
+          const key = `viewed-${video.id}`
+          if (!sessionStorage.getItem(key)) api.post(`/videos/${video.id}/view`).then(() => sessionStorage.setItem(key, '1')).catch(() => {})
+        }
+      }} aria-label={video.title}/>
+      <div className="video-top">
+        <span className="video-tag"><span className="tiny-dot"/> ORIGINAL REEL</span>
+        <button className="glass-button" aria-label={muted ? 'Turn sound on' : 'Mute video'} onClick={toggleSound}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button>
+      </div>
+      {!playing && <button className="big-play" aria-label="Play video" onClick={toggle}><Play size={32} fill="currentColor"/></button>}
+      <div className="video-caption">
+        <div className="creator-line"><Link to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/><strong>@{video.username}</strong></Link>{user?.id !== video.userId && <button className="follow-small" onClick={follow} disabled={busy}>{Number(video.following) ? 'Following' : '+ Follow'}</button>}</div>
+        <h2>{video.title}</h2>
+        <p>{video.caption}</p>
+        <div className="caption-hashtags">{video.hashtags?.map(tag => <Link key={tag} to={`/explore?tag=${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>
+        <div className="audio-line"><span className="audio-bars"><i/><i/><i/><i/></span>Original audio · {video.username}</div>
+      </div>
+      <div className="video-controls">
+        <button className="glass-button" aria-label={playing ? 'Pause video' : 'Play video'} onClick={toggle}>{playing ? <Pause size={16}/> : <Play size={16}/>}</button>
+        <span>{duration(progress)} / {duration(length)}</span>
+        <input type="range" aria-label="Video progress" min="0" max={Number.isFinite(length) ? length : 0} step="0.1" value={progress} onChange={e => { ref.current.currentTime = Number(e.target.value) }}/>
+        <input className="volume-slider" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={muted ? 0 : volume} onChange={changeVolume}/>
+        <button className="glass-button" aria-label="Fullscreen" onClick={() => container.current.querySelector('.video-frame').requestFullscreen?.().catch(fail)}><Maximize size={17}/></button>
+      </div>
+    </div>
+    <div className="video-actions">
+      <Link className="action-avatar" to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/></Link>
+      <button className={Number(video.liked) ? 'action-active' : ''} disabled={busy} aria-label={Number(video.liked) ? 'Unlike video' : 'Like video'} onClick={() => react('like')}><span><Heart fill={Number(video.liked) ? 'currentColor' : 'none'}/></span><small>{count(video.likeCount)}</small></button>
+      <button aria-label="Open comments" onClick={() => setComments(true)}><span><MessageCircle/></span><small>{count(video.commentCount)}</small></button>
+      <button aria-label="Share video" onClick={() => shareVideo(video.id)}><span><Share2/></span><small>Share</small></button>
+      <button className={Number(video.bookmarked) ? 'saved-active' : ''} disabled={busy} aria-label={Number(video.bookmarked) ? 'Unsave video' : 'Save video'} onClick={() => react('bookmark')}><span><Bookmark fill={Number(video.bookmarked) ? 'currentColor' : 'none'}/></span><small>Save</small></button>
+      <details className="video-more"><summary aria-label="More video options"><MoreHorizontal/></summary><div className="dropdown-menu-custom"><Link to={`/watch/${video.id}`}><ArrowUpRight size={15}/> Open video</Link>{user && (user.id === video.userId || user.role === 'ADMIN') && <><Link to={`/edit-video/${video.id}`}><Pencil size={15}/> Edit video</Link><button onClick={remove}><Trash2 size={15}/> Delete video</button></>}</div></details>
+    </div>
+    {comments && <CommentDrawer video={video} close={() => setComments(false)} changed={reload}/>}
+  </article>
 }

@@ -181,6 +181,22 @@ public class SocialService {
         result.put("storage",db.rows("SELECT 'Videos' AS name,NVL(SUM(DBMS_LOB.GETLENGTH(video_data)),0) AS bytes FROM videos UNION ALL SELECT 'Thumbnails',NVL(SUM(NVL(DBMS_LOB.GETLENGTH(thumbnail_data),0)),0) FROM videos UNION ALL SELECT 'Avatars',NVL(SUM(NVL(DBMS_LOB.GETLENGTH(profile_image),0)),0) FROM users"));
         return result;
     }
+    public Map<String,Object> creatorStats(long user) {
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("videos",db.count("SELECT COUNT(*) FROM videos WHERE user_id=?",user));
+        result.put("views",db.count("SELECT NVL(SUM(view_count),0) FROM videos WHERE user_id=?",user));
+        result.put("videoLikes",db.count("SELECT COUNT(*) FROM video_likes l JOIN videos v ON v.video_id=l.video_id WHERE v.user_id=?",user));
+        result.put("comments",db.count("SELECT COUNT(*) FROM comments c JOIN videos v ON v.video_id=c.video_id WHERE v.user_id=?",user));
+        result.put("followers",db.count("SELECT COUNT(*) FROM follows WHERE following_id=?",user));
+        result.put("following",db.count("SELECT COUNT(*) FROM follows WHERE follower_id=?",user));
+        result.put("storageBytes",db.count("SELECT NVL(SUM(NVL(DBMS_LOB.GETLENGTH(video_data),0)+NVL(DBMS_LOB.GETLENGTH(thumbnail_data),0)),0) FROM videos WHERE user_id=?",user)+db.count("SELECT NVL(DBMS_LOB.GETLENGTH(profile_image),0) FROM users WHERE user_id=?",user));
+        result.put("uploads",db.rows("SELECT TO_CHAR(created_at,'YYYY-MM-DD') AS day,COUNT(*) AS count FROM videos WHERE user_id=? GROUP BY TO_CHAR(created_at,'YYYY-MM-DD') ORDER BY day",user));
+        result.put("engagement",db.rows("SELECT day,SUM(likes) AS likes,SUM(comments) AS comments FROM (SELECT TO_CHAR(l.created_at,'YYYY-MM-DD') AS day,COUNT(*) AS likes,0 AS comments FROM video_likes l JOIN videos v ON v.video_id=l.video_id WHERE v.user_id=? GROUP BY TO_CHAR(l.created_at,'YYYY-MM-DD') UNION ALL SELECT TO_CHAR(c.created_at,'YYYY-MM-DD') AS day,0 AS likes,COUNT(*) AS comments FROM comments c JOIN videos v ON v.video_id=c.video_id WHERE v.user_id=? GROUP BY TO_CHAR(c.created_at,'YYYY-MM-DD')) GROUP BY day ORDER BY day",user,user));
+        result.put("popular",videos(0,null,user,null,false,false,0,6,"likes").get("items"));
+        result.put("mostViewed",videos(0,null,user,null,false,false,0,6,"views").get("items"));
+        result.put("storage",db.rows("SELECT 'Videos' AS name,NVL(SUM(DBMS_LOB.GETLENGTH(video_data)),0) AS bytes FROM videos WHERE user_id=? UNION ALL SELECT 'Thumbnails',NVL(SUM(NVL(DBMS_LOB.GETLENGTH(thumbnail_data),0)),0) FROM videos WHERE user_id=? UNION ALL SELECT 'Avatar',NVL(DBMS_LOB.GETLENGTH(profile_image),0) FROM users WHERE user_id=?",user,user,user));
+        return result;
+    }
     public Map<String,Object> adminRows(String module,int page,int size,String q) {
         size=size(size);page=Math.max(0,page); String select,table,key;
         switch(module) {
