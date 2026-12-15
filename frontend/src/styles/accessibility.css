@@ -34,6 +34,63 @@ body { overflow-x: hidden; }
 .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; margin: 20px 0; text-align: center; }
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
 
+/* Immersive short-video stage for desktop home, following and watch routes. */
+@media (min-width: 901px) {
+  .immersive-shell { height: 100dvh; overflow: hidden; }
+  .immersive-shell .topbar { display: none; }
+  .immersive-shell main { height: 100dvh; overflow: hidden; }
+  .immersive-shell .home-layout { display: block; height: 100dvh; max-width: none; margin: 0; padding: 0; }
+  .immersive-shell .feed-column { height: 100%; max-width: none; }
+  .immersive-shell .feed-header,
+  .immersive-shell .feed-tabs,
+  .immersive-shell .feed-hint,
+  .immersive-shell .pagination,
+  .immersive-shell .discovery-rail { display: none; }
+  .immersive-shell .feed-scroll { height: 100%; min-height: 0; }
+  .immersive-shell .feed-item {
+    display: grid;
+    grid-template-columns: minmax(80px, 1fr) auto 72px minmax(80px, 1fr);
+    align-items: center;
+    height: 100dvh;
+    min-height: 100dvh;
+    gap: 20px;
+    padding: 16px 24px;
+    background: radial-gradient(circle at 50% 45%, #1b2432 0%, #0d121b 44%, #080b10 100%);
+  }
+  .immersive-shell .video-frame {
+    grid-column: 2;
+    height: calc(100dvh - 32px);
+    max-width: none;
+    aspect-ratio: 9 / 16;
+    border-radius: 14px;
+    box-shadow: 0 20px 70px #0008;
+  }
+  .immersive-shell .video-actions {
+    grid-column: 3;
+    align-self: center;
+    width: 56px;
+    gap: 20px;
+    padding-bottom: 0;
+  }
+  .immersive-shell .video-actions > button > span {
+    width: 48px;
+    height: 48px;
+    background: #ffffff12;
+    color: #fff;
+  }
+  .immersive-shell .video-actions > button:hover > span { background: #ff335f30; }
+  .immersive-shell .video-actions small { color: #fff; font-size: 10px; }
+  .immersive-shell .action-avatar .avatar { width: 46px; height: 46px; }
+  .immersive-shell .feed-navigation {
+    top: 50%;
+    right: 22px;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+  .immersive-shell .feed-navigation button { width: 42px; height: 42px; background: #ffffff12; color: #fff; }
+  .immersive-shell .feed-navigation button:hover { background: #ffffff25; }
+}
+
 /* Short laptop/browser viewports, including the 100% screenshot supplied by the user. */
 @media (min-width: 901px) and (max-height: 900px) {
   .sidebar { padding-top: 18px; }
