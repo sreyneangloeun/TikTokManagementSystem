@@ -32,6 +32,7 @@ body { overflow-x: hidden; }
 .sidebar-search input:focus { border: 0; }
 .topbar, .home-layout, .page-content { min-width: 0; }
 .topbar > .global-search { display: none; }
+.topbar > .top-actions { margin-left: auto; }
 .global-search { max-width: min(350px, 34vw); }
 .feed-scroll { height: clamp(420px, calc(100dvh - 248px), 720px); min-height: 0; }
 .feed-column, .discovery-rail { min-width: 0; }
