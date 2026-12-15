@@ -24,12 +24,14 @@ body { overflow-x: hidden; }
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
 .sidebar-brand { margin-bottom: 20px; }
-.sidebar-search { display: flex; align-items: center; gap: 10px; height: 44px; margin: 0 0 25px; padding: 0 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); }
-.sidebar-search:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px #25e6d326; }
-.sidebar-search svg { flex: 0 0 auto; }
-.sidebar-search input { height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 12px; }
+.sidebar-search { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 46px; margin: 0 0 25px; padding: 0 13px; border: 1px solid #343542; border-radius: 999px; background: var(--surface); color: var(--muted); transition: border-color .18s, box-shadow .18s, background .18s; }
+.sidebar-search:hover { border-color: #555766; }
+.sidebar-search:focus-within { border: 2px solid var(--teal); padding-inline: 12px; box-shadow: 0 0 0 3px #25e6d326; background: var(--card); }
+.sidebar-search svg { flex: 0 0 auto; color: #9a9aa6; }
+.sidebar-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-search input:focus { border: 0; }
 .topbar, .home-layout, .page-content { min-width: 0; }
+.topbar > .global-search { display: none; }
 .global-search { max-width: min(350px, 34vw); }
 .feed-scroll { height: clamp(420px, calc(100dvh - 248px), 720px); min-height: 0; }
 .feed-column, .discovery-rail { min-width: 0; }
@@ -130,7 +132,7 @@ body { overflow-x: hidden; }
 /* Short laptop/browser viewports, including the 100% screenshot supplied by the user. */
 @media (min-width: 901px) and (max-height: 900px) {
   .sidebar { padding-top: 18px; }
-  .sidebar-brand { margin-bottom: 26px; }
+  .sidebar-brand { margin-bottom: 20px; }
   .sidebar nav { gap: 2px; }
   .sidebar nav a { height: 38px; }
   .sidebar-divider { margin-block: 15px; }

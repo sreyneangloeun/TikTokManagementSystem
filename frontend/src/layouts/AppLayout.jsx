@@ -25,7 +25,7 @@ export default function AppLayout() {
   return <div className="app-shell">
     <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="sidebar-brand"><Logo/><button className="icon-btn mobile-only" aria-label="Close navigation" onClick={() => setOpen(false)}><X/></button></div>
-      <form className="sidebar-search" role="search" onSubmit={event => { search(event); setOpen(false) }}><Search size={18}/><input aria-label="Search videos, creators and hashtags" placeholder="Search videos or creators" value={query} onChange={event => setQuery(event.target.value)}/></form>
+      <form className="sidebar-search" role="search" onSubmit={event => { search(event); setOpen(false) }}><Search size={19}/><input aria-label="Search videos, creators and hashtags" placeholder="Search videos, creators..." value={query} onChange={event => setQuery(event.target.value)} autoComplete="off"/></form>
       <div className="nav-label">DISCOVER</div>
       <nav aria-label="Main navigation">{links.map(([path, Icon, label]) => <NavLink key={path} to={path} end={path === '/'} onClick={() => setOpen(false)}><Icon size={20}/><span>{label}</span>{path === '/upload' && <span className="nav-plus">+</span>}</NavLink>)}</nav>
       {user && <><div className="sidebar-divider"/><div className="nav-label">WORKSPACE</div><nav aria-label="Workspace navigation"><NavLink to="/admin" onClick={() => setOpen(false)}><BarChart3 size={20}/><span>{user.role === 'ADMIN' ? 'Admin dashboard' : 'Dashboard'}</span></NavLink><NavLink to="/settings" onClick={() => setOpen(false)}><Settings size={20}/><span>Settings</span></NavLink></nav></>}
