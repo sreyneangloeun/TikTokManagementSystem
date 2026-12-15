@@ -22,7 +22,10 @@ api.interceptors.response.use(r => {
   }
   return Promise.reject(error)
 })
-export const mediaUrl = (id, kind = 'content') => `${api.defaults.baseURL}/videos/${id}/${kind}`
+export const mediaUrl = (id, kind = 'content') => {
+  const token = sessionStorage.getItem('reellab-token')
+  return `${api.defaults.baseURL}/videos/${id}/${kind}${token ? `?access_token=${encodeURIComponent(token)}` : ''}`
+}
 export const avatarUrl = id => `${api.defaults.baseURL}/users/${id}/avatar`
 export const messageFromError = e => {
   const status = e?.response?.status

@@ -14,5 +14,7 @@ explorer.exe .
 4. Expect seven application tables, no trigger errors, two users, one video (7833 bytes), thumbnail and avatar (4180 bytes each), one like, one follow, one tag link and two comments. Run 03_verify.sql anytime. In the VIDEOS data grid open VIDEO_DATA with the BLOB editor and save to demo.mp4 to play the two-second test pattern.
 5. Run 04_practice.sql in a fresh REELLAB worksheet with autocommit disabled. Expect 6000 characters, 4180 restored bytes, zero comments after deletion and one restored video after rollback. Only use this exercise in the sample schema.
 
+6. For an existing deployed schema, run `database/10_video_publication.sql` as REELLAB after connecting to the same `XEPDB1` service. This adds the `VIDEOS.VISIBILITY` and `VIDEOS.STATUS` columns. Restart the backend after the migration. New uploads can then be saved as `DRAFT`, or published as `PUBLIC` or `PRIVATE`; private and draft media are protected by the API.
+
 ORA-12514 usually means the service name is wrong or the PDB is closed. For ORA-01017 check the account, service and password case. ORA-01950 means the schema needs tablespace quota. ORA-00955 indicates a name is already used. Inspect the schema before running any more DDL.
 

@@ -18,13 +18,24 @@ public class SocialService {
     public SocialService(SqlStore db) {this.db=db;}
     private static void bad(String message) {throw new ResponseStatusException(HttpStatus.BAD_REQUEST,message);}
     private void exists(String table,String key,long id) {if(db.count("SELECT COUNT(*) FROM "+table+" WHERE "+key+"=?",id)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Record not found");}
+    private static String publicationValue(String value,String fallback,String field,List<String> allowed) {
+        String normalized=value==null||value.isBlank()?fallback:value.strip().toUpperCase(Locale.ROOT);
+        if(!allowed.contains(normalized)) bad("Invalid "+field);
+        return normalized;
+    }
+    private void requireVisible(long video,long viewer,boolean privileged) {
+        var row=db.one("SELECT user_id,visibility,status FROM videos WHERE video_id=?",video);
+        long owner=((Number)row.get("userId")).longValue();
+        boolean publicReel="PUBLIC".equals(String.valueOf(row.get("visibility"))) && "PUBLISHED".equals(String.valueOf(row.get("status")));
+        if(!privileged && owner!=viewer && !publicReel) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Video not found");
+    }
     public void owns(String table,String key,long record,Authentication auth) {
         long owner=((Number)db.one("SELECT user_id FROM "+table+" WHERE "+key+"=?",record).get("userId")).longValue();
         if(owner!=id(auth) && !admin(auth)) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"You can only change your own content");
     }
     private static int size(int size) {return Math.max(1,Math.min(100,size));}
     private static final String VIDEO = """
-        SELECT v.video_id AS id,v.user_id,v.title,v.caption,v.duration,v.file_size,v.content_type,v.thumbnail_type,v.view_count,v.created_at,
+        SELECT v.video_id AS id,v.user_id,v.title,v.caption,v.duration,v.file_size,v.content_type,v.thumbnail_type,v.visibility,v.status,v.view_count,v.created_at,
         u.username,u.profile_type,
         (SELECT COUNT(*) FROM video_likes l WHERE l.video_id=v.video_id) AS like_count,
         (SELECT COUNT(*) FROM comments c WHERE c.video_id=v.video_id) AS comment_count,
@@ -36,6 +47,8 @@ public class SocialService {
     public Map<String,Object> videos(long viewer,String q,Long creator,String hashtag,boolean following,boolean saved,int page,int size,String sort) {
         size=size(size);page=Math.max(0,page);
         String where=" WHERE 1=1"; List<Object> args=new ArrayList<>();
+        boolean ownerScope=creator!=null && creator==viewer;
+        if(!ownerScope) where+=" AND v.status='PUBLISHED' AND v.visibility='PUBLIC'";
         if(q!=null&&!q.isBlank()) {where+=" AND (LOWER(v.title) LIKE ? OR LOWER(u.username) LIKE ? OR LOWER(v.caption) LIKE ? OR EXISTS (SELECT 1 FROM video_hashtags vh JOIN hashtags h ON h.hashtag_id=vh.hashtag_id WHERE vh.video_id=v.video_id AND LOWER(h.hashtag_name) LIKE ?))";String like="%"+q.toLowerCase(Locale.ROOT)+"%";args.addAll(List.of(like,like,like,like));}
         if(creator!=null) {where+=" AND v.user_id=?";args.add(creator);}
         if(hashtag!=null&&!hashtag.isBlank()) {where+=" AND EXISTS (SELECT 1 FROM video_hashtags vh JOIN hashtags h ON h.hashtag_id=vh.hashtag_id WHERE vh.video_id=v.video_id AND h.hashtag_name=?)";args.add(hashtag.toLowerCase(Locale.ROOT).replace("#",""));}
@@ -48,7 +61,9 @@ public class SocialService {
         for(var row:rows) row.put("hashtags",db.rows("SELECT h.hashtag_name AS name FROM hashtags h JOIN video_hashtags vh ON vh.hashtag_id=h.hashtag_id WHERE vh.video_id=? ORDER BY h.hashtag_name",row.get("id")).stream().map(h->h.get("name")).toList());
         return Map.of("items",rows,"total",total,"page",page,"size",size);
     }
-    public Map<String,Object> video(long video,long viewer) {
+    public Map<String,Object> video(long video,long viewer) { return video(video,viewer,false); }
+    public Map<String,Object> video(long video,long viewer,boolean privileged) {
+        requireVisible(video,viewer,privileged);
         var row=db.one(VIDEO+" WHERE v.video_id=?",viewer,viewer,viewer,video);
         row.put("hashtags",db.rows("SELECT h.hashtag_name AS name FROM hashtags h JOIN video_hashtags vh ON vh.hashtag_id=h.hashtag_id WHERE vh.video_id=?",video).stream().map(h->h.get("name")).toList());return row;
     }
@@ -75,22 +90,24 @@ public class SocialService {
         boolean webm=head.length>=4&&(head[0]&255)==26&&(head[1]&255)==69&&(head[2]&255)==223&&(head[3]&255)==163;
         if(!(type.equals("video/mp4")&&mp4 || type.equals("video/webm")&&webm)) bad("Video content does not match its format");
     }
-    @Transactional public Map<String,Object> saveVideo(Long videoId,Authentication auth,String title,String caption,String hashtags,Double duration,MultipartFile video,MultipartFile thumbnail,boolean removeThumbnail) throws IOException {
+    @Transactional public Map<String,Object> saveVideo(Long videoId,Authentication auth,String title,String caption,String hashtags,Double duration,MultipartFile video,MultipartFile thumbnail,boolean removeThumbnail,String visibility,String status) throws IOException {
         text(title,1,200,"Title");text(caption==null?"":caption,0,100000,"Caption");
         if(duration!=null&&(!Double.isFinite(duration)||duration<=0||duration>86400)) bad("Invalid duration");
+        visibility=publicationValue(visibility,"PUBLIC","visibility",List.of("PUBLIC","PRIVATE"));
+        status=publicationValue(status,"PUBLISHED","status",List.of("DRAFT","PUBLISHED"));
         image(thumbnail);long user=id(auth);
         if(videoId==null) {
             movie(video);
-            videoId=db.insert("INSERT INTO videos(user_id,title,caption,video_data,content_type,file_size,duration) VALUES (?,?,?,?,?,?,?)","VIDEO_ID",user,title.strip(),clob(caption),video.getBytes(),video.getContentType(),video.getSize(),duration);
+            videoId=db.insert("INSERT INTO videos(user_id,title,caption,video_data,content_type,file_size,duration,visibility,status) VALUES (?,?,?,?,?,?,?,?,?)","VIDEO_ID",user,title.strip(),clob(caption),video.getBytes(),video.getContentType(),video.getSize(),duration,visibility,status);
         } else {
             owns("videos","video_id",videoId,auth);
-            db.write("UPDATE videos SET title=?,caption=? WHERE video_id=?",title.strip(),clob(caption),videoId);
+            db.write("UPDATE videos SET title=?,caption=?,visibility=?,status=? WHERE video_id=?",title.strip(),clob(caption),visibility,status,videoId);
             if(video!=null&&!video.isEmpty()) {movie(video);db.write("UPDATE videos SET video_data=?,content_type=?,file_size=?,duration=? WHERE video_id=?",video.getBytes(),video.getContentType(),video.getSize(),duration,videoId);}
         }
         if(removeThumbnail) db.write("UPDATE videos SET thumbnail_data=NULL,thumbnail_type=NULL WHERE video_id=?",videoId);
         if(thumbnail!=null&&!thumbnail.isEmpty()) db.write("UPDATE videos SET thumbnail_data=?,thumbnail_type=? WHERE video_id=?",thumbnail.getBytes(),thumbnail.getContentType(),videoId);
         setHashtags(videoId,hashtags);
-        return video(videoId,user);
+        return video(videoId,user,true);
     }
     private void setHashtags(long video,String input) {
         db.write("DELETE FROM video_hashtags WHERE video_id=?",video);
@@ -105,14 +122,15 @@ public class SocialService {
         }
     }
     @Transactional public void deleteVideo(long video,Authentication auth) {owns("videos","video_id",video,auth);db.write("DELETE FROM videos WHERE video_id=?",video);}
-    public edu.reellab.dto.Media media(long id,boolean thumbnail) {
+    public edu.reellab.dto.Media media(long id,boolean thumbnail,long viewer,boolean privileged) {
+        requireVisible(id,viewer,privileged);
         String data=thumbnail?"thumbnail_data":"video_data",type=thumbnail?"thumbnail_type":"content_type";
         var results=db.jdbc.query("SELECT "+data+","+type+" FROM videos WHERE video_id=?",(rs,n)->new edu.reellab.dto.Media(rs.getString(2),rs.getBytes(1)),id);
         if(results.isEmpty()||results.getFirst().data()==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Media not found");return results.getFirst();
     }
-    @Transactional public void view(long video) {if(db.write("UPDATE videos SET view_count=view_count+1 WHERE video_id=?",video)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
+    @Transactional public void view(long video,long viewer,boolean privileged) {requireVisible(video,viewer,privileged);if(db.write("UPDATE videos SET view_count=view_count+1 WHERE video_id=?",video)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
     @Transactional public Map<String,Object> like(long video,long user,boolean liked) {
-        exists("videos","video_id",video);
+        requireVisible(video,user,false);
         if(liked) {
             int added=db.write("INSERT INTO video_likes(user_id,video_id) SELECT ?,? FROM dual WHERE NOT EXISTS (SELECT 1 FROM video_likes WHERE user_id=? AND video_id=?)",user,video,user,video);
             if(added>0) notifyOwner(video,user,"liked your video");
@@ -120,16 +138,16 @@ public class SocialService {
         return Map.of("liked",liked,"likeCount",db.count("SELECT COUNT(*) FROM video_likes WHERE video_id=?",video));
     }
     @Transactional public void bookmark(long video,long user,boolean saved) {
-        exists("videos","video_id",video);
+        requireVisible(video,user,false);
         if(saved) db.write("INSERT INTO bookmarks(user_id,video_id) SELECT ?,? FROM dual WHERE NOT EXISTS (SELECT 1 FROM bookmarks WHERE user_id=? AND video_id=?)",user,video,user,video);
         else db.write("DELETE FROM bookmarks WHERE user_id=? AND video_id=?",user,video);
     }
-    public List<Map<String,Object>> comments(long video) {
-        exists("videos","video_id",video);
+    public List<Map<String,Object>> comments(long video,long viewer) {
+        requireVisible(video,viewer,false);
         return db.rows("SELECT c.comment_id AS id,c.user_id,c.video_id,c.parent_comment_id,c.comment_text AS text,c.created_at,u.username,u.profile_type FROM comments c JOIN users u ON u.user_id=c.user_id WHERE c.video_id=? ORDER BY c.created_at,c.comment_id",video);
     }
     @Transactional public Map<String,Object> addComment(long video,long user,String message,Long parent) {
-        exists("videos","video_id",video);text(message,1,20000,"Comment");
+        requireVisible(video,user,false);text(message,1,20000,"Comment");
         if(parent!=null&&db.count("SELECT COUNT(*) FROM comments WHERE comment_id=? AND video_id=?",parent,video)!=1) bad("Reply must belong to this video");
         long comment=db.insert("INSERT INTO comments(user_id,video_id,parent_comment_id,comment_text) VALUES (?,?,?,?)","COMMENT_ID",user,video,parent,clob(message));notifyOwner(video,user,parent==null?"commented on your video":"replied on your video");
         return db.one("SELECT comment_id AS id FROM comments WHERE comment_id=?",comment);

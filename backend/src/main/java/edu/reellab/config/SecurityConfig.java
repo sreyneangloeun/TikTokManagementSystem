@@ -16,6 +16,8 @@ import org.springframework.security.oauth2.core.*;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.*;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -37,6 +39,15 @@ public class SecurityConfig {
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
     @Bean JwtEncoder jwtEncoder(SecretKey key) { return new NimbusJwtEncoder(new ImmutableSecret<>(key)); }
+    @Bean BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
+        DefaultBearerTokenResolver media = new DefaultBearerTokenResolver();
+        media.setAllowUriQueryParameter(true);
+        return request -> {
+            String path=request.getRequestURI();
+            return path.matches(".*/api/videos/[^/]+/(content|thumbnail)$") ? media.resolve(request) : header.resolve(request);
+        };
+    }
     @Bean JwtDecoder jwtDecoder(SecretKey key, JdbcTemplate jdbc, @Value("${app.jwt.issuer:reellab}") String issuer) {
         var decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
         OAuth2TokenValidator<Jwt> account = jwt -> {
@@ -74,7 +85,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().permitAll())
-            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
+            .oauth2ResourceServer(o -> o.bearerTokenResolver(bearerTokenResolver()).jwt(j -> j.jwtAuthenticationConverter(converter)))
             .exceptionHandling(e -> e.authenticationEntryPoint((req,res,error) -> { res.setStatus(401); res.setContentType("application/json"); res.getWriter().print("{\"message\":\"Authentication required\"}"); })
                 .accessDeniedHandler((req,res,error) -> { res.setStatus(403); res.setContentType("application/json"); res.getWriter().print("{\"message\":\"Administrator access required\"}"); }))
             .headers(h -> h.contentTypeOptions(c -> {}).frameOptions(f -> f.deny()))

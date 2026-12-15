@@ -62,6 +62,24 @@ body { overflow-x: hidden; }
 .pwa-install-note svg { color: var(--teal); }
 .pwa-share-button { width: 100%; margin-top: 4px; }
 
+/* Publication controls and owner-only status indicators. */
+.visibility-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.visibility-option { display: flex; align-items: flex-start; gap: 11px; margin: 0; padding: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+.visibility-option:hover, .visibility-option.selected { border-color: var(--teal); background: #25e6d308; }
+.visibility-option input { position: absolute; opacity: 0; pointer-events: none; }
+.visibility-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 32px; border-radius: 9px; color: var(--muted); background: var(--card); }
+.visibility-option.selected .visibility-icon { color: var(--teal); background: #25e6d315; }
+.visibility-option strong, .draft-note strong { display: block; font-size: 12px; }
+.visibility-option small, .draft-note small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.draft-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 15px; padding: 12px; border: 1px dashed var(--border); border-radius: 9px; color: var(--teal); }
+.draft-note > span { color: var(--text); }
+.publish-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.publication-badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 8px; border-radius: 5px; font-size: 9px; font-weight: 600; line-height: 1.3; }
+.publication-badge.published { color: #22c55e; background: #22c55e14; }
+.publication-badge.private { color: #c4b5fd; background: #8b5cf614; }
+.publication-badge.draft { color: #fbbf24; background: #f59e0b14; }
+.tile-publication { position: absolute; top: 10px; left: 10px; color: #fff; background: #11151dcc; backdrop-filter: blur(6px); }
+
 /* Immersive short-video stage for desktop home, following and watch routes. */
 @media (min-width: 901px) {
   .immersive-shell { height: 100dvh; overflow: hidden; }
@@ -179,6 +197,8 @@ body { overflow-x: hidden; }
   .upload-layout, .chart-grid, .two-columns { grid-template-columns: minmax(0,1fr); }
   .upload-preview { width: 100%; max-width: 340px; margin-inline: auto; }
   .publish-bar { flex-wrap: wrap; gap: 14px; }
+  .publish-actions { width: 100%; }
+  .publish-actions > a, .publish-actions > button { flex: 1; }
   .video-grid, .creators-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 12px; }
   .stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .profile-heading { flex-direction: column; align-items: flex-start; gap: 16px; }
@@ -196,6 +216,7 @@ body { overflow-x: hidden; }
 @media (max-width: 640px) {
   h1 { font-size: 26px; }
   .panel { padding: 18px; }
+  .visibility-grid { grid-template-columns: minmax(0, 1fr); }
   .page-header { gap: 16px; flex-wrap: wrap; }
   .admin-tabs { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .swal2-popup { max-width: calc(100vw - 32px); }

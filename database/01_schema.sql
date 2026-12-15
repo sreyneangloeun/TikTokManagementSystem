@@ -26,6 +26,8 @@ CREATE TABLE videos (
  content_type VARCHAR2(50 CHAR) NOT NULL CHECK (content_type IN ('video/mp4','video/webm')),
  file_size NUMBER(12) NOT NULL CHECK (file_size BETWEEN 1 AND 52428800),
  duration NUMBER(9,3) CHECK (duration > 0),
+ visibility VARCHAR2(20 CHAR) DEFAULT 'PUBLIC' NOT NULL CHECK (visibility IN ('PUBLIC','PRIVATE')),
+ status VARCHAR2(20 CHAR) DEFAULT 'PUBLISHED' NOT NULL CHECK (status IN ('DRAFT','PUBLISHED')),
  view_count NUMBER(19) DEFAULT 0 NOT NULL CHECK (view_count >= 0),
  created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
  updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL
