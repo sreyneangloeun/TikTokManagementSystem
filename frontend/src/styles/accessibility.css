@@ -89,6 +89,17 @@ body { overflow-x: hidden; }
   }
   .immersive-shell .feed-navigation button { width: 42px; height: 42px; background: #ffffff12; color: #fff; }
   .immersive-shell .feed-navigation button:hover { background: #ffffff25; }
+
+  /* Guests keep access to search, theme and authentication controls while browsing. */
+  .immersive-shell.immersive-visitor .topbar { display: flex; }
+  .immersive-shell.immersive-visitor main { height: calc(100dvh - 77px); }
+  .immersive-shell.immersive-visitor .home-layout { height: calc(100dvh - 77px); }
+  .immersive-shell.immersive-visitor .feed-item {
+    height: calc(100dvh - 77px);
+    min-height: calc(100dvh - 77px);
+  }
+  .immersive-shell.immersive-visitor .video-frame { height: calc(100dvh - 109px); }
+  .topbar-login { min-height: 38px; padding-inline: 17px; white-space: nowrap; }
 }
 
 /* Short laptop/browser viewports, including the 100% screenshot supplied by the user. */
