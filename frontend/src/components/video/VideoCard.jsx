@@ -12,6 +12,7 @@ export default function VideoCard({ video: initial, removed }) {
   const [video, setVideo] = useState(initial)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(savedSound === 'muted')
+  const [soundBlocked, setSoundBlocked] = useState(false)
   const [volume, setVolume] = useState(1)
   const [progress, setProgress] = useState(0)
   const [length, setLength] = useState(initial.duration || 0)
@@ -38,16 +39,18 @@ export default function VideoCard({ video: initial, removed }) {
 
   const rememberSound = value => {
     try { localStorage.setItem('reellab-sound', value ? 'muted' : 'on') } catch {}
+    window.dispatchEvent(new CustomEvent('reellab-sound-change', { detail: value ? 'muted' : 'on' }))
   }
 
   const playFocused = element => {
     element.muted = mutedRef.current
     element.volume = volumeRef.current
-    element.play().catch(() => {
+    element.play().then(() => setSoundBlocked(false)).catch(() => {
       // Autoplay with sound can be blocked until the user interacts once.
       element.muted = true
       mutedRef.current = true
       setMuted(true)
+      setSoundBlocked(true)
       element.play().catch(() => {})
     })
   }
@@ -68,18 +71,32 @@ export default function VideoCard({ video: initial, removed }) {
     }
   }, [])
 
+  useEffect(() => {
+    const syncSound = event => {
+      const nextMuted = event.detail !== 'on'
+      mutedRef.current = nextMuted
+      setMuted(nextMuted)
+      setSoundBlocked(false)
+      if (!nextMuted && ref.current && !ref.current.paused) ref.current.play().catch(() => setSoundBlocked(true))
+    }
+    window.addEventListener('reellab-sound-change', syncSound)
+    return () => window.removeEventListener('reellab-sound-change', syncSound)
+  }, [])
+
   const toggleSound = () => {
     const nextMuted = !mutedRef.current
     mutedRef.current = nextMuted
     setMuted(nextMuted)
+    setSoundBlocked(false)
     rememberSound(nextMuted)
     if (!ref.current) return
     ref.current.muted = nextMuted
     ref.current.volume = volumeRef.current
     if (!nextMuted) {
-      ref.current.play().catch(() => {
+      ref.current.play().then(() => setSoundBlocked(false)).catch(() => {
         mutedRef.current = true
         setMuted(true)
+        setSoundBlocked(true)
         rememberSound(true)
       })
     }
@@ -92,11 +109,12 @@ export default function VideoCard({ video: initial, removed }) {
     setVolume(nextVolume)
     mutedRef.current = nextMuted
     setMuted(nextMuted)
+    setSoundBlocked(false)
     rememberSound(nextMuted)
     if (!ref.current) return
     ref.current.volume = nextVolume
     ref.current.muted = nextMuted
-    if (!nextMuted) ref.current.play().catch(() => {})
+    if (!nextMuted) ref.current.play().then(() => setSoundBlocked(false)).catch(() => setSoundBlocked(true))
   }
 
   const requireUser = () => {
@@ -157,6 +175,7 @@ export default function VideoCard({ video: initial, removed }) {
         <span className="video-tag"><span className="tiny-dot"/> ORIGINAL REEL</span>
         <button className="glass-button" aria-label={muted ? 'Turn sound on' : 'Mute video'} onClick={toggleSound}>{muted ? <VolumeX size={18}/> : <Volume2 size={18}/>}</button>
       </div>
+      {soundBlocked && muted && <button className="sound-enable-button" aria-label="Enable video sound" onClick={toggleSound}><Volume2 size={16}/> Enable sound</button>}
       {!playing && <button className="big-play" aria-label="Play video" onClick={toggle}><Play size={32} fill="currentColor"/></button>}
       <div className="video-caption">
         <div className="creator-line"><Link to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/><strong>@{video.username}</strong></Link>{user?.id !== video.userId && <button className="follow-small" onClick={follow} disabled={busy}>{Number(video.following) ? 'Following' : '+ Follow'}</button>}</div>
@@ -169,6 +188,7 @@ export default function VideoCard({ video: initial, removed }) {
         <button className="glass-button" aria-label={playing ? 'Pause video' : 'Play video'} onClick={toggle}>{playing ? <Pause size={16}/> : <Play size={16}/>}</button>
         <span>{duration(progress)} / {duration(length)}</span>
         <input type="range" aria-label="Video progress" min="0" max={Number.isFinite(length) ? length : 0} step="0.1" value={progress} onChange={e => { ref.current.currentTime = Number(e.target.value) }}/>
+        <button className="glass-button sound-control" aria-label={muted ? 'Turn sound on' : 'Mute video'} onClick={toggleSound}>{muted ? <VolumeX size={15}/> : <Volume2 size={15}/>}</button>
         <input className="volume-slider" type="range" aria-label="Volume" min="0" max="1" step="0.05" value={muted ? 0 : volume} onChange={changeVolume}/>
         <button className="glass-button" aria-label="Fullscreen" onClick={() => container.current.querySelector('.video-frame').requestFullscreen?.().catch(fail)}><Maximize size={17}/></button>
       </div>
