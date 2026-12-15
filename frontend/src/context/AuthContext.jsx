@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { api } from '../api/client'
-import { confirm, fail, toast } from '../utils/format'
+import { confirm, fail } from '../utils/format'
 const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -17,7 +17,7 @@ export function AuthProvider({ children }) {
   const refresh = async () => { const { data } = await api.get('/auth/me'); setUser(data); return data }
   const logout = async () => {
     if (!await confirm('Log out of ReelLab?', 'You can sign in again whenever you like.')) return
-    try { await api.post('/auth/logout'); sessionStorage.removeItem('reellab-token'); setUser(null); toast('Signed out') } catch (e) { fail(e) }
+    try { await api.post('/auth/logout'); sessionStorage.removeItem('reellab-token'); setUser(null) } catch (e) { fail(e) }
   }
   return <AuthContext.Provider value={{ user, loading, accept, refresh, logout, theme, setTheme }}>{children}</AuthContext.Provider>
 }
