@@ -4,6 +4,7 @@ CREATE TABLE users (
  username VARCHAR2(50 CHAR) NOT NULL UNIQUE,
  email VARCHAR2(254 CHAR) NOT NULL UNIQUE,
  password VARCHAR2(255 CHAR) NOT NULL,
+ google_subject VARCHAR2(255 CHAR) UNIQUE,
  bio CLOB,
  profile_image BLOB,
  profile_type VARCHAR2(30 CHAR),

@@ -12,11 +12,14 @@ Production must supply `DB_PASSWORD` and either `JWT_SECRET_BASE64` (Base64 deco
 | --- | --- | --- | --- |
 | POST | /auth/register | Public | JSON username, email, password, optional confirm; 201 `{token,expiresIn,user}` |
 | POST | /auth/login | Public | JSON identity (username/email), password; `{token,expiresIn,user}` |
+| POST | /auth/google | Public | JSON `credential` containing the Google Identity Services ID token; `{token,expiresIn,user}` |
 | GET | /auth/me | Signed in | Private profile including email and role |
 | POST | /auth/logout | Signed in | Revokes all current account sessions |
 | PUT | /auth/password | Signed in | JSON currentPassword, newPassword; revokes sessions |
 
 Usernames: 3–50 ASCII letters/digits/underscores, stored lowercase. Email: max 254 characters. New passwords: 8–72 characters and at most 72 UTF-8 bytes (BCrypt limit). Eight failed logins from an address trigger a temporary rate limit. Invalid requests return 400, bad credentials 401, duplicate records 409.
+
+Google sign-in is optional. Set the same Google Web client ID in `VITE_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_ID`, add the production and local frontend URLs to Google Cloud's Authorized JavaScript origins, and run `database/09_google_auth.sql` in the application schema. The server verifies the ID-token signature, issuer, audience, expiry, and verified email before linking by Google's immutable `sub` claim or creating a user.
 
 ## Profiles and social data
 

@@ -67,7 +67,7 @@ public class SecurityConfig {
         var converter = new JwtAuthenticationConverter(); converter.setJwtGrantedAuthoritiesConverter(roles);
         return http.cors(c -> {}).csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/health", "/error").permitAll()
+                .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/google", "/api/health", "/error").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/auth/**", "/api/users/me/**", "/api/notifications/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/**").permitAll()

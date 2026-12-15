@@ -29,6 +29,10 @@ body { overflow-x: hidden; }
 .feed-column, .discovery-rail { min-width: 0; }
 .video-frame { max-height: 100%; }
 .visitor-login { min-height: 50px; border-radius: 9px; font-size: 12px !important; }
+.google-signin { width: 100%; min-height: 44px; display: flex; justify-content: center; overflow: hidden; }
+.google-signin > div { max-width: 100%; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; margin: 20px 0; text-align: center; }
+.auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
 
 /* Short laptop/browser viewports, including the 100% screenshot supplied by the user. */
 @media (min-width: 901px) and (max-height: 900px) {

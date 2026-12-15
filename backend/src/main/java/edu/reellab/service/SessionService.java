@@ -10,15 +10,34 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 
 @Service
 public class SessionService {
     private final SqlStore db; private final BCryptPasswordEncoder encoder; private final JwtEncoder jwt;
+    private final GoogleIdTokenVerifier googleVerifier;
     private final Map<String,Attempt> attempts=new java.util.concurrent.ConcurrentHashMap<>();
     @org.springframework.beans.factory.annotation.Value("${app.jwt.expiration-seconds:7200}") private long expirationSeconds;
     @org.springframework.beans.factory.annotation.Value("${app.jwt.issuer:reellab}") private String issuer;
     private record Attempt(int count,long until) { }
-    public SessionService(SqlStore db,BCryptPasswordEncoder encoder,JwtEncoder jwt) {this.db=db;this.encoder=encoder;this.jwt=jwt;}
+    public SessionService(SqlStore db,BCryptPasswordEncoder encoder,JwtEncoder jwt,
+                          @org.springframework.beans.factory.annotation.Value("${app.google.client-id:}") String googleClientId) {
+        this.db=db;this.encoder=encoder;this.jwt=jwt;
+        if (googleClientId==null || googleClientId.isBlank()) {
+            this.googleVerifier=null;
+        } else {
+            try {
+                this.googleVerifier=new GoogleIdTokenVerifier.Builder(
+                    GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance())
+                    .setAudience(List.of(googleClientId.strip())).build();
+            } catch (Exception error) {
+                throw new IllegalStateException("Could not initialize Google ID-token verification",error);
+            }
+        }
+    }
     public static long id(Authentication auth) { if(auth==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Sign in to continue"); return Long.parseLong(auth.getName()); }
     public static long viewer(Authentication auth) {return auth==null?0:id(auth);}
     public static boolean admin(Authentication auth) {return auth!=null && auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADMIN"));}
@@ -49,6 +68,49 @@ public class SessionService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Incorrect username or password");
         }
         attempts.remove(address); return issue(rows.getFirst());
+    }
+    @Transactional public Map<String,Object> googleLogin(String credential) {
+        text(credential,1,20000,"Google credential");
+        if (googleVerifier==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Google sign-in is not configured on the server");
+        final GoogleIdToken token;
+        try { token=googleVerifier.verify(credential); }
+        catch (Exception error) { throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google sign-in could not be verified"); }
+        if (token==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google sign-in could not be verified");
+        var payload=token.getPayload();
+        if (!Boolean.TRUE.equals(payload.getEmailVerified())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google email is not verified");
+        String subject=payload.getSubject(), email=email(payload.getEmail());
+        var matches=db.rows("SELECT user_id,username,email,role,token_version,google_subject FROM users WHERE google_subject=? OR email=?",subject,email);
+        Map<String,Object> user;
+        if (matches.size()>1) throw new ResponseStatusException(HttpStatus.CONFLICT,"This Google account is linked to multiple ReelLab users");
+        if (matches.size()==1) {
+            user=matches.getFirst();
+            Object linked=user.get("googleSubject");
+            if (linked!=null && !subject.equals(String.valueOf(linked))) throw new ResponseStatusException(HttpStatus.CONFLICT,"This email is already linked to another Google account");
+            if (linked==null) {
+                // Google documents that email_verified alone is not authoritative for
+                // non-Gmail consumer addresses. Do not silently take over a local
+                // account in that case; the user can sign in locally first.
+                boolean authoritative=email.endsWith("@gmail.com") || payload.getHostedDomain()!=null;
+                if (!authoritative) throw new ResponseStatusException(HttpStatus.CONFLICT,"This Google email cannot be linked automatically; use your ReelLab password for this account");
+                db.write("UPDATE users SET google_subject=? WHERE user_id=?",subject,user.get("userId")); user=db.one("SELECT user_id,username,email,role,token_version,google_subject FROM users WHERE user_id=?",user.get("userId"));
+            }
+        } else {
+            String base=payload.get("name") instanceof String name ? name : email.substring(0,email.indexOf('@'));
+            String username=availableUsername(base);
+            String generatedPassword=UUID.randomUUID().toString()+UUID.randomUUID();
+            long id=db.insert("INSERT INTO users(username,email,password,google_subject) VALUES (?,?,?,?)","USER_ID",username,email,encoder.encode(generatedPassword),subject);
+            user=db.one("SELECT user_id,username,email,role,token_version,google_subject FROM users WHERE user_id=?",id);
+        }
+        return issue(user);
+    }
+    private String availableUsername(String raw) {
+        String base=raw==null?"creator":raw.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]","_").replaceAll("_+","_");
+        if (base.length()<3) base="creator"; if (base.length()>42) base=base.substring(0,42);
+        String candidate=base; int suffix=1;
+        while (db.count("SELECT COUNT(*) FROM users WHERE username=?",candidate)>0) {
+            String tail="_"+suffix++; int limit=Math.max(3,50-tail.length()); candidate=base.substring(0,Math.min(base.length(),limit))+tail;
+        }
+        return candidate;
     }
     private Map<String,Object> issue(Map<String,Object> user) {
         Instant now=Instant.now();

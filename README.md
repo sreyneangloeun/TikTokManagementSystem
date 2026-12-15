@@ -86,6 +86,10 @@ The frontend is configured for `https://reellab.site`: it uses clean browser URL
 
 After the domain is live, verify `https://reellab.site/robots.txt` and `https://reellab.site/sitemap.xml`, then add the domain property to Google Search Console and request indexing for the homepage and explore page. Public reel/profile pages are discoverable from the app; private workspace routes are marked `noindex`.
 
+## Google sign-in
+
+Google Identity Services is configured as an optional sign-in method. Set `VITE_GOOGLE_CLIENT_ID` for the frontend and `GOOGLE_CLIENT_ID` for the backend to the same Web client ID. Run `database/09_google_auth.sql` once as REELLAB in XEPDB1 before starting the backend. The backend verifies Google ID tokens, links an existing verified email, or creates a ReelLab user with a generated password; Google secrets are never used in the browser. The local ignored `backend/.env` and `frontend/.env.local` contain the provided client ID only. Rotate the Google client secret that was pasted into chat; this implementation does not need a client secret.
+
 ## BLOB/CLOB verification
 
 Upload MP4/WebM (up to 50 MB), optionally a JPEG/PNG/WebP thumbnail (up to 2 MB), through Upload video. Open My videos, play and seek, edit metadata, and replace the video. Profile bio, video caption and comments use CLOB; Khmer and English are supported. Web form line endings are normalized to LF.

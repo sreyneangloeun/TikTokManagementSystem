@@ -22,6 +22,13 @@ function Import-ReelLabEnvironment {
     $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $config.DatabasePassword).Password
     $env:JWT_SECRET_BASE64 = [System.Net.NetworkCredential]::new('', $config.JwtSecret).Password
     $env:FRONTEND_URL = 'http://localhost:5173'
+    $googleEnv = Join-Path $PSScriptRoot '..\backend\.env'
+    if (Test-Path -LiteralPath $googleEnv) {
+        $googleLine = Get-Content -LiteralPath $googleEnv | Where-Object { $_ -match '^GOOGLE_CLIENT_ID=(.+)$' } | Select-Object -First 1
+    if ($googleLine -and $googleLine -match '^GOOGLE_CLIENT_ID=(.+)$') {
+        $env:GOOGLE_CLIENT_ID = $Matches[1].Trim()
+    }
+    }
     $env:SPRING_PROFILES_ACTIVE = 'local'
     $testPath = Join-Path $script:ReelLabLocal 'test-credentials.xml'
     if (Test-Path -LiteralPath $testPath) {
