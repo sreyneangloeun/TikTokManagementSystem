@@ -10,6 +10,8 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
@@ -17,6 +19,7 @@ import com.google.api.client.json.gson.GsonFactory;
 
 @Service
 public class SessionService {
+    private static final Logger log=LoggerFactory.getLogger(SessionService.class);
     private final SqlStore db; private final BCryptPasswordEncoder encoder; private final JwtEncoder jwt;
     private final GoogleIdTokenVerifier googleVerifier;
     private final Map<String,Attempt> attempts=new java.util.concurrent.ConcurrentHashMap<>();
@@ -75,7 +78,10 @@ public class SessionService {
         if (googleVerifier==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Google sign-in is not configured on the server");
         final GoogleIdToken token;
         try { token=googleVerifier.verify(credential); }
-        catch (Exception error) { throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google sign-in could not be verified"); }
+        catch (Exception error) {
+            log.warn("Google ID-token verification failed: {}", error.toString());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google sign-in could not be verified");
+        }
         if (token==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google sign-in could not be verified");
         var payload=token.getPayload();
         if (!Boolean.TRUE.equals(payload.getEmailVerified())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Google email is not verified");
