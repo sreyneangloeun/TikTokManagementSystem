@@ -26,13 +26,14 @@ public class SessionService {
     public SessionService(SqlStore db,BCryptPasswordEncoder encoder,JwtEncoder jwt,
                           @org.springframework.beans.factory.annotation.Value("${app.google.client-id:}") String googleClientId) {
         this.db=db;this.encoder=encoder;this.jwt=jwt;
-        if (googleClientId==null || googleClientId.isBlank()) {
+        String normalizedGoogleClientId=googleClientId==null?"":googleClientId.strip().replaceFirst("^https?://","");
+        if (normalizedGoogleClientId.isBlank()) {
             this.googleVerifier=null;
         } else {
             try {
                 this.googleVerifier=new GoogleIdTokenVerifier.Builder(
                     GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance())
-                    .setAudience(List.of(googleClientId.strip())).build();
+                    .setAudience(List.of(normalizedGoogleClientId)).build();
             } catch (Exception error) {
                 throw new IllegalStateException("Could not initialize Google ID-token verification",error);
             }

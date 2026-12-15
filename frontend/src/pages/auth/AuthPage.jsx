@@ -7,7 +7,7 @@ import { Logo } from '../../components/common/UI'
 import { fail, toast } from '../../utils/format'
 import SEO from '../../components/common/SEO'
 function GoogleButton({ onCredential }) {
-  const ref = useRef(null), clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const ref = useRef(null), clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim().replace(/^https?:\/\//i, '')
   useEffect(() => {
     if (!clientId) return undefined
     let timer, attempts = 0
@@ -27,7 +27,7 @@ function GoogleButton({ onCredential }) {
 }
 export default function AuthPage({ register = false }) {
   const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [image, setImage] = useState(null)
-  const { accept, refresh } = useAuth(), navigate = useNavigate(), location = useLocation(), googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const { accept, refresh } = useAuth(), navigate = useNavigate(), location = useLocation(), googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim().replace(/^https?:\/\//i, '')
   const submit = async e => {
     e.preventDefault(); if (busy) return
     const form = new FormData(e.currentTarget), data = Object.fromEntries(form)
