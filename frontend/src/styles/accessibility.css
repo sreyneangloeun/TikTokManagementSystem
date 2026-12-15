@@ -18,15 +18,13 @@ body { overflow-x: hidden; }
 .sidebar {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-width: none;
 }
-.sidebar::-webkit-scrollbar { width: 6px; }
-.sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.sidebar::-webkit-scrollbar { display: none; }
 .sidebar-brand { margin-bottom: 20px; }
-.sidebar-search { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 46px; margin: 0 0 25px; padding: 0 13px; border: 1px solid #343542; border-radius: 999px; background: var(--surface); color: var(--muted); transition: border-color .18s, box-shadow .18s, background .18s; }
+.sidebar-search { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: 58px; flex: 0 0 58px; margin: 0 0 25px; padding: 0 17px; border: 1px solid #343542; border-radius: 999px; background: var(--surface); color: var(--muted); transition: border-color .18s, box-shadow .18s, background .18s; }
 .sidebar-search:hover { border-color: #555766; }
-.sidebar-search:focus-within { border: 2px solid var(--teal); padding-inline: 12px; box-shadow: 0 0 0 3px #25e6d326; background: var(--card); }
+.sidebar-search:focus-within { border: 2px solid var(--teal); padding-inline: 16px; box-shadow: 0 0 0 3px #25e6d326; background: var(--card); }
 .sidebar-search svg { flex: 0 0 auto; color: #9a9aa6; }
 .sidebar-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-search input:focus { border: 0; }
