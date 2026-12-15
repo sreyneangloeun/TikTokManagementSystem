@@ -34,6 +34,25 @@ body { overflow-x: hidden; }
 .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 10px; margin: 20px 0; text-align: center; }
 .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
 
+/* Installable PWA controls. The trigger stays above the mobile bottom navigation. */
+.pwa-install-trigger { position: fixed; top: 92px; right: 20px; z-index: 75; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 13px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--text); box-shadow: 0 12px 30px #0004; backdrop-filter: blur(14px); font-size: 11px; font-weight: 600; }
+.pwa-install-trigger:hover { border-color: var(--primary); color: var(--primary); background: var(--card); }
+.pwa-install-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; background: #050509aa; backdrop-filter: blur(8px); }
+.pwa-install-dialog { width: min(100%, 390px); border: 1px solid var(--border); border-radius: 18px; padding: 22px; background: var(--card); box-shadow: 0 28px 100px #0009; }
+.pwa-install-dialog > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pwa-install-heading { display: flex; align-items: center; gap: 12px; }
+.pwa-install-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: #ff335f18; color: var(--primary); }
+.pwa-install-heading .eyebrow { margin-bottom: 2px; font-size: 8px; }
+.pwa-install-heading h2 { font-size: 20px; }
+.pwa-install-lead { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.pwa-install-steps { display: grid; gap: 12px; margin: 20px 0; padding: 0; list-style: none; }
+.pwa-install-steps li { display: flex; align-items: flex-start; gap: 11px; color: var(--text); font-size: 12px; }
+.pwa-install-steps li > span { display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: #25e6d318; color: var(--teal); font-size: 11px; font-weight: 700; }
+.pwa-install-steps p { padding-top: 1px; }
+.pwa-install-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.pwa-install-note svg { color: var(--teal); }
+.pwa-share-button { width: 100%; margin-top: 4px; }
+
 /* Immersive short-video stage for desktop home, following and watch routes. */
 @media (min-width: 901px) {
   .immersive-shell { height: 100dvh; overflow: hidden; }
@@ -160,6 +179,7 @@ body { overflow-x: hidden; }
   .auth-story { display: none; }
   .auth-form-wrap { padding: 24px; }
   .notification-panel { right: 12px; left: 12px; width: auto; }
+  .pwa-install-trigger { top: 76px; right: 12px; min-height: 36px; padding-inline: 11px; font-size: 10px; }
   .admin-heading { padding: 20px 16px; }
   .admin-tabs { padding-inline: 16px; }
 }
@@ -194,6 +214,7 @@ body { overflow-x: hidden; }
   .global-search { padding-inline: 10px; }
   .global-search input { font-size: 10px; }
   .global-search svg { width: 15px; }
+  .pwa-install-trigger { top: 74px; right: 8px; }
   .top-actions .icon-btn { width: 33px; height: 33px; }
   .feed-tabs { gap: 20px; }
   .video-frame { max-width: calc(100% - 50px); }

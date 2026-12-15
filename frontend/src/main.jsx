@@ -10,3 +10,9 @@ import App from './App'
 import './styles/app.css'
 import './styles/accessibility.css'
 createRoot(document.getElementById('root')).render(<App/> )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('ReelLab service worker registration failed', error))
+  })
+}
