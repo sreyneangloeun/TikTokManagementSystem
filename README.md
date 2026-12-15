@@ -80,6 +80,12 @@ Tests use the two dedicated local accounts plus clearly labelled disposable QA r
 
 The executable is `backend/target/reellab-1.0.0.jar`; a distribution copy is `bin/reellab.jar`. Copy the new package into bin after a manual build if distributing it. Frontend production assets are `frontend/dist`; a production host must route `/api` to the backend and support SPA fallback.
 
+## Production SEO and domain
+
+The frontend is configured for `https://reellab.site`: it uses clean browser URLs, route-aware titles/descriptions/canonicals, Open Graph and Twitter cards, JSON-LD for the site/reels/public creator profiles, `robots.txt`, `sitemap.xml`, a web manifest, favicon, and a social preview asset. Set `VITE_SITE_URL` and `VITE_BASE_PATH=/` in production. The Nginx config serves `/api`, static SEO files, and direct SPA routes. GitHub Pages deployment copies the built shell to `404.html` so public URLs remain reachable after refresh.
+
+After the domain is live, verify `https://reellab.site/robots.txt` and `https://reellab.site/sitemap.xml`, then add the domain property to Google Search Console and request indexing for the homepage and explore page. Public reel/profile pages are discoverable from the app; private workspace routes are marked `noindex`.
+
 ## BLOB/CLOB verification
 
 Upload MP4/WebM (up to 50 MB), optionally a JPEG/PNG/WebP thumbnail (up to 2 MB), through Upload video. Open My videos, play and seek, edit metadata, and replace the video. Profile bio, video caption and comments use CLOB; Khmer and English are supported. Web form line endings are normalized to LF.

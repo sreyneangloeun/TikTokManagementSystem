@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /following
+Disallow: /upload
+Disallow: /edit-video/
+Disallow: /my-videos
+Disallow: /edit-profile
+Disallow: /settings
+Disallow: /admin
+
+Sitemap: https://reellab.site/sitemap.xml
