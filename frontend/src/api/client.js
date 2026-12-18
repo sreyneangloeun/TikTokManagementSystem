@@ -1,7 +1,20 @@
 import axios from 'axios'
 export const api = axios.create({ baseURL: import.meta.env.VITE_API_BASE_URL || '/api', timeout: 60000 })
+const TOKEN_KEY = 'reellab-token'
+export const authToken = () => {
+  const persistent = localStorage.getItem(TOKEN_KEY)
+  if (persistent) return persistent
+  const legacy = sessionStorage.getItem(TOKEN_KEY)
+  if (legacy) {
+    localStorage.setItem(TOKEN_KEY, legacy)
+    sessionStorage.removeItem(TOKEN_KEY)
+  }
+  return legacy || ''
+}
+export const storeAuthToken = token => { localStorage.setItem(TOKEN_KEY, token); sessionStorage.removeItem(TOKEN_KEY) }
+export const clearAuthToken = () => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY) }
 api.interceptors.request.use(config => {
-  const token = sessionStorage.getItem('reellab-token')
+  const token = authToken()
   if (token && !/^\/auth\/(login|register)$/.test(config.url)) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -17,13 +30,13 @@ api.interceptors.response.use(r => {
   return r
 }, error => {
   if (error.response?.status === 401 && !/^\/auth\/(login|register)$/.test(error.config?.url || '')) {
-    sessionStorage.removeItem('reellab-token')
+    clearAuthToken()
     window.dispatchEvent(new Event('session-expired'))
   }
   return Promise.reject(error)
 })
 export const mediaUrl = (id, kind = 'content') => {
-  const token = sessionStorage.getItem('reellab-token')
+  const token = authToken()
   return `${api.defaults.baseURL}/videos/${id}/${kind}${token ? `?access_token=${encodeURIComponent(token)}` : ''}`
 }
 export const avatarUrl = id => `${api.defaults.baseURL}/users/${id}/avatar`

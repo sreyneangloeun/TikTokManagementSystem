@@ -23,7 +23,7 @@ public class SessionService {
     private final SqlStore db; private final BCryptPasswordEncoder encoder; private final JwtEncoder jwt;
     private final GoogleIdTokenVerifier googleVerifier;
     private final Map<String,Attempt> attempts=new java.util.concurrent.ConcurrentHashMap<>();
-    @org.springframework.beans.factory.annotation.Value("${app.jwt.expiration-seconds:7200}") private long expirationSeconds;
+    @org.springframework.beans.factory.annotation.Value("${app.jwt.expiration-seconds:2592000}") private long expirationSeconds;
     @org.springframework.beans.factory.annotation.Value("${app.jwt.issuer:reellab}") private String issuer;
     private record Attempt(int count,long until) { }
     public SessionService(SqlStore db,BCryptPasswordEncoder encoder,JwtEncoder jwt,

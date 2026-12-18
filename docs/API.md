@@ -4,7 +4,7 @@ Base URL: `http://127.0.0.1:8082/api`. React uses relative `/api` through Vite o
 
 ## Authentication and configuration
 
-Send `Authorization: Bearer <token>` to protected endpoints. Login and registration are public. Tokens use HS256, issuer `reellab`, and a default 7,200-second expiry. Logout/password changes increment the account token version and invalidate existing sessions. Role changes also invalidate tokens. New accounts always receive USER; administrative promotion requires an administrator.
+Send `Authorization: Bearer <token>` to protected endpoints. Login and registration are public. Tokens use HS256, issuer `reellab`, and a default 2,592,000-second (30-day) expiry. The frontend persists the token across normal browser restarts and automatically clears it when it expires or the server rejects it. Logout/password changes increment the account token version and invalidate existing sessions immediately. Role changes also invalidate tokens. New accounts always receive USER; administrative promotion requires an administrator.
 
 Production must supply `DB_PASSWORD` and either `JWT_SECRET_BASE64` (Base64 decoding to at least 32 bytes) or legacy `JWT_SECRET` (raw UTF-8, at least 32 bytes). Configure only one JWT property. Spring properties are `app.jwt.secret-base64` and `app.jwt.secret`; a missing/short key stops startup. Local scripts decrypt Windows DPAPI credentials created by setup.ps1; no public provisioning endpoint exists. Local-only test provisioning is disabled outside the local profile.
 
