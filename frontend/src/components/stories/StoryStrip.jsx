@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Clock3, ImagePlus, Plus, UploadCloud, Video } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock3, ImagePlus, UploadCloud, Video } from 'lucide-react'
 import { api, storyMediaUrl } from '../../api/client'
 import { useResource } from '../../hooks/useResource'
 import { Avatar, ErrorState, Loading, Modal } from '../common/UI'
@@ -68,7 +68,7 @@ export default function StoryStrip({ userId, username, profileType, own }) {
   return <section className="profile-stories" aria-label="Stories">
     <div className="story-strip-heading"><div><p className="eyebrow">STORIES</p><h2>Moments that disappear in 24 hours</h2></div>{items.length > 0 && <span className="story-count"><Clock3 size={14}/> Active now</span>}</div>
     {stories.loading ? <Loading rows={1}/> : stories.error ? <ErrorState error={stories.error} retry={stories.reload}/> : <div className="story-bubbles">
-      {own && <button className="story-bubble story-add" onClick={() => setComposer(true)}><span className="story-ring"><Avatar id={userId} name={username} type={profileType}/><i><Plus size={15}/></i></span><small>Add story</small></button>}
+      {own && <button className="story-bubble story-add" onClick={() => setComposer(true)}><span className="story-ring"><Avatar id={userId} name={username} type={profileType}/><i aria-hidden="true">+</i></span><small>Add story</small></button>}
       {items.map((story, index) => <button className="story-bubble" key={story.id} onClick={() => setViewerIndex(index)}><span className="story-ring active"><Avatar id={story.userId} name={story.username} type={story.profileType}/><em><Video size={11}/></em></span><small>{index === 0 && own ? 'Your story' : `@${story.username}`}</small></button>)}
       {!own && !items.length && <div className="story-empty"><ImagePlus size={18}/><span>No active stories right now.</span></div>}
     </div>}

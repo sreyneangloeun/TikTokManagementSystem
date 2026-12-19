@@ -258,9 +258,10 @@ body { overflow-x: hidden; }
 }
 
 /* 24-hour Stories */
-.profile-stories { margin: 0 0 24px; padding: 20px 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
-.story-strip-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.story-strip-heading h2 { font-size: 14px; margin-top: 3px; }
+.profile-stories { margin: 0 24px 14px; padding: 12px 16px 10px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(115deg, var(--surface), var(--card)); }
+.profile-stories + .profile-info { margin-top: 0; padding-top: 2px; }
+.story-strip-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 9px; }
+.story-strip-heading h2 { font-size: 12px; margin-top: 2px; }
 .story-count { display: inline-flex; align-items: center; gap: 6px; color: var(--teal); font-size: 10px; white-space: nowrap; }
 .story-bubbles { display: flex; align-items: flex-start; gap: 17px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 3px; }
 .story-bubbles::-webkit-scrollbar { display: none; }
@@ -269,7 +270,7 @@ body { overflow-x: hidden; }
 .story-ring { position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 3px; border: 2px solid var(--border); border-radius: 50%; background: var(--card); }
 .story-ring.active { border-color: var(--primary); box-shadow: 0 0 0 3px #ff335f18; }
 .story-ring .avatar { width: 100%; height: 100%; border: 0; font-size: 14px; }
-.story-ring i, .story-ring em { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); color: white; font-style: normal; }
+.story-ring i, .story-ring em { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); color: white; font-size: 20px; font-style: normal; font-weight: 500; line-height: 18px; }
 .story-ring em { width: 20px; height: 20px; background: var(--card); color: var(--teal); }
 .story-empty { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; padding: 12px 0; }
 .story-viewer-modal { width: min(92vw, 510px); }
