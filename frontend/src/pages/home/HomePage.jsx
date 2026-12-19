@@ -44,6 +44,17 @@ export default function HomePage({ following = false }) {
     nextStart.current = null
     requestAnimationFrame(() => feed.current?.querySelectorAll('.feed-item')[targetIndex]?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [loadedVideos.length])
+  const loadNextPage = () => {
+    const canLoadMore = !id && !resource.loading && !resource.error && nextStart.current === null && total > loadedVideos.length
+    if (!canLoadMore) return false
+    nextStart.current = loadedVideos.length
+    setPage(current => current + 1)
+    return true
+  }
+  const handleFeedScroll = event => {
+    const element = event.currentTarget
+    if (element.scrollTop + element.clientHeight >= element.scrollHeight - 120) loadNextPage()
+  }
   const scroll = direction => {
     const items = [...feed.current?.querySelectorAll('.feed-item') || []]
     if (!items.length) return
@@ -57,11 +68,7 @@ export default function HomePage({ following = false }) {
     if (active < 0) active = 0
     const target = active + direction
     if (direction > 0 && target >= items.length) {
-      const canLoadMore = !id && !resource.loading && !resource.error && total > loadedVideos.length
-      if (canLoadMore) {
-        nextStart.current = loadedVideos.length
-        setPage(current => current + 1)
-      }
+      loadNextPage()
       return
     }
     items[Math.max(0, Math.min(items.length - 1, target))]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -71,5 +78,5 @@ export default function HomePage({ following = false }) {
   }, [id, loadedVideos.length, resource.error, resource.loading, total, videos.length])
   const showInitialLoading = resource.loading && !videos.length
   const showInitialError = Boolean(resource.error && !videos.length)
-  return <><SEO title={title} description={description} path={id ? `/watch/${id}` : following ? '/following' : '/'} noindex={following || Boolean(id && (!video || resource.error))} type={id ? 'video.other' : 'website'} schema={videoSchema}/><div className="home-layout"><section className="feed-column"><header className="feed-header"><div><p className="eyebrow">A LITTLE INSPIRATION, ON REPEAT</p><h1>Your daily scroll<span className="accent">.</span></h1></div><Sparkles size={22} className="teal"/></header><nav className="feed-tabs" aria-label="Feed selection"><NavLink to="/" end>For you</NavLink><NavLink to="/following">Following</NavLink><span><span className="tiny-dot"/> Fresh perspectives</span></nav><div className="feed-scroll" ref={feed}>{showInitialLoading ? <Loading rows={1}/> : showInitialError ? <ErrorState error={resource.error} retry={resource.reload}/> : videos.length ? videos.map(v => <VideoCard key={v.id} video={v} removed={resource.reload}/>) : <Empty title={following ? 'Make this feed yours' : 'Every story starts somewhere'} text={following ? 'Follow a creator to see their latest reels here.' : 'No reels have been published yet. Share your first moment with the community.'}/>}</div>{!id && <Pagination page={page} setPage={setPage} total={total} size={10}/>}<p className="feed-hint">↑ ↓ to explore · Space to pause a focused player</p></section><DiscoveryRail/>{videos.length > 1 && <div className="feed-navigation"><button aria-label="Previous video" onClick={() => scroll(-1)}><ChevronUp/></button><button aria-label="Next video" onClick={() => scroll(1)}><ChevronDown/></button></div>}</div></>
+  return <><SEO title={title} description={description} path={id ? `/watch/${id}` : following ? '/following' : '/'} noindex={following || Boolean(id && (!video || resource.error))} type={id ? 'video.other' : 'website'} schema={videoSchema}/><div className="home-layout"><section className="feed-column"><header className="feed-header"><div><p className="eyebrow">A LITTLE INSPIRATION, ON REPEAT</p><h1>Your daily scroll<span className="accent">.</span></h1></div><Sparkles size={22} className="teal"/></header><nav className="feed-tabs" aria-label="Feed selection"><NavLink to="/" end>For you</NavLink><NavLink to="/following">Following</NavLink><span><span className="tiny-dot"/> Fresh perspectives</span></nav><div className="feed-scroll" ref={feed} onScroll={handleFeedScroll}>{showInitialLoading ? <Loading rows={1}/> : showInitialError ? <ErrorState error={resource.error} retry={resource.reload}/> : videos.length ? videos.map(v => <VideoCard key={v.id} video={v} removed={resource.reload}/>) : <Empty title={following ? 'Make this feed yours' : 'Every story starts somewhere'} text={following ? 'Follow a creator to see their latest reels here.' : 'No reels have been published yet. Share your first moment with the community.'}/>}</div>{!id && <Pagination page={page} setPage={setPage} total={total} size={10}/>}<p className="feed-hint">↑ ↓ to explore · Space to pause a focused player</p></section><DiscoveryRail/>{videos.length > 1 && <div className="feed-navigation"><button aria-label="Previous video" onClick={() => scroll(-1)}><ChevronUp/></button><button aria-label="Next video" onClick={() => scroll(1)}><ChevronDown/></button></div>}</div></>
 }
