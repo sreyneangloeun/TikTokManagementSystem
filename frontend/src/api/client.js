@@ -39,6 +39,7 @@ export const mediaUrl = (id, kind = 'content') => {
   const token = authToken()
   return `${api.defaults.baseURL}/videos/${id}/${kind}${token ? `?access_token=${encodeURIComponent(token)}` : ''}`
 }
+export const storyMediaUrl = id => `${api.defaults.baseURL}/stories/${id}/content`
 export const avatarUrl = id => `${api.defaults.baseURL}/users/${id}/avatar`
 export const messageFromError = e => {
   const status = e?.response?.status

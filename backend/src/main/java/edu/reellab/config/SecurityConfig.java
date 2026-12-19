@@ -81,6 +81,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/google", "/api/health", "/error").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/dashboard/**").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/stories/*/view").permitAll()
                 .requestMatchers("/api/auth/**", "/api/users/me/**", "/api/notifications/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                 .requestMatchers("/api/**").authenticated()

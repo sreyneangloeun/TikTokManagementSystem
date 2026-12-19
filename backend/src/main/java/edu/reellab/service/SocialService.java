@@ -44,6 +44,11 @@ public class SocialService {
         (SELECT COUNT(*) FROM follows f WHERE f.following_id=v.user_id AND f.follower_id=?) AS "following"
         FROM videos v JOIN users u ON u.user_id=v.user_id
         """;
+    private static final String STORY = """
+        SELECT s.story_id AS id,s.user_id,s.caption,s.content_type,s.file_size,s.view_count,s.created_at,s.expires_at,
+        u.username,u.profile_type
+        FROM stories s JOIN users u ON u.user_id=s.user_id
+        """;
     public Map<String,Object> videos(long viewer,String q,Long creator,String hashtag,boolean following,boolean saved,int page,int size,String sort) {
         size=size(size);page=Math.max(0,page);
         String where=" WHERE 1=1"; List<Object> args=new ArrayList<>();
@@ -90,6 +95,10 @@ public class SocialService {
         boolean webm=head.length>=4&&(head[0]&255)==26&&(head[1]&255)==69&&(head[2]&255)==223&&(head[3]&255)==163;
         if(!(type.equals("video/mp4")&&mp4 || type.equals("video/webm")&&webm)) bad("Video content does not match its format");
     }
+    private static void storyMedia(MultipartFile file) throws IOException {
+        if(file==null||file.isEmpty()) bad("Choose an image or video for your story");
+        if(file.getContentType()!=null&&file.getContentType().startsWith("image/")) image(file); else movie(file);
+    }
     @Transactional public Map<String,Object> saveVideo(Long videoId,Authentication auth,String title,String caption,String hashtags,Double duration,MultipartFile video,MultipartFile thumbnail,boolean removeThumbnail,String visibility,String status) throws IOException {
         text(title,1,200,"Title");text(caption==null?"":caption,0,100000,"Caption");
         if(duration!=null&&(!Double.isFinite(duration)||duration<=0||duration>86400)) bad("Invalid duration");
@@ -122,6 +131,26 @@ public class SocialService {
         }
     }
     @Transactional public void deleteVideo(long video,Authentication auth) {owns("videos","video_id",video,auth);db.write("DELETE FROM videos WHERE video_id=?",video);}
+    public List<Map<String,Object>> stories(long user) {
+        exists("users","user_id",user);
+        return db.rows(STORY+" WHERE s.user_id=? AND s.expires_at>SYSTIMESTAMP ORDER BY s.created_at,s.story_id",user);
+    }
+    @Transactional public Map<String,Object> createStory(Authentication auth,MultipartFile media,String caption) throws IOException {
+        storyMedia(media); caption=caption==null?"":caption.strip(); text(caption,0,280,"Story caption");
+        long user=id(auth);
+        long story=db.insert("INSERT INTO stories(user_id,story_data,content_type,file_size,caption,created_at,expires_at) VALUES (?,?,?,?,?,SYSTIMESTAMP,SYSTIMESTAMP+INTERVAL '24' HOUR)","STORY_ID",user,media.getBytes(),media.getContentType(),media.getSize(),caption.isBlank()?null:caption);
+        return db.one(STORY+" WHERE s.story_id=?",story);
+    }
+    public edu.reellab.dto.Media storyMedia(long story) {
+        if(db.count("SELECT COUNT(*) FROM stories WHERE story_id=? AND expires_at>SYSTIMESTAMP",story)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Story expired or not found");
+        var results=db.jdbc.query("SELECT content_type,story_data FROM stories WHERE story_id=?",(rs,n)->new edu.reellab.dto.Media(rs.getString(1),rs.getBytes(2)),story);
+        if(results.isEmpty()||results.getFirst().data()==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Story not found");
+        return results.getFirst();
+    }
+    @Transactional public void viewStory(long story) {
+        if(db.write("UPDATE stories SET view_count=view_count+1 WHERE story_id=? AND expires_at>SYSTIMESTAMP",story)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Story expired or not found");
+    }
+    @Transactional public void deleteStory(long story,Authentication auth) {owns("stories","story_id",story,auth);db.write("DELETE FROM stories WHERE story_id=?",story);}
     public edu.reellab.dto.Media media(long id,boolean thumbnail,long viewer,boolean privileged) {
         requireVisible(id,viewer,privileged);
         String data=thumbnail?"thumbnail_data":"video_data",type=thumbnail?"thumbnail_type":"content_type";
