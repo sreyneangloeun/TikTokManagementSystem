@@ -305,6 +305,12 @@ body { overflow-x: hidden; }
 .story-composer-modal textarea { display: block; width: 100%; margin-top: 7px; }
 .story-composer-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
 .story-viewer-meta { display: flex; align-items: center; gap: 10px; }.story-owner-actions { display: flex; gap: 5px; }.story-owner-actions .icon-btn { width: 30px; height: 30px; }.story-owner-actions .danger { color: var(--primary); }
+.video-actions .action-avatar { align-items: center; flex-direction: column; gap: 4px; }
+.story-avatar-wrap { position: relative; display: grid; place-items: center; }
+.action-avatar.has-story .story-avatar-wrap .avatar { border: 2px solid var(--primary); box-shadow: 0 0 0 3px #ff335f25; }
+.story-avatar-wrap em { position: absolute; right: -3px; bottom: -2px; display: grid; place-items: center; width: 16px; height: 16px; border: 2px solid var(--bg); border-radius: 50%; background: var(--teal); color: #071114; font-style: normal; }
+.story-avatar-wrap em::before { content: '+'; font-size: 13px; font-weight: 800; line-height: 12px; }
+.story-action-label { color: var(--text); font-size: 8px; line-height: 1.1; white-space: nowrap; }
 @media (max-width: 600px) {
   .profile-stories { margin-inline: -4px; padding: 16px; }
   .story-strip-heading h2 { font-size: 12px; }

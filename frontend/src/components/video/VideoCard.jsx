@@ -7,7 +7,7 @@ import { Avatar } from '../common/UI'
 import CommentDrawer from '../comments/CommentDrawer'
 import { count, duration, fail, shareVideo, confirm, toast } from '../../utils/format'
 
-export default function VideoCard({ video: initial, removed }) {
+export default function VideoCard({ video: initial, removed, storyItems = [], onOpenStory }) {
   const savedSound = (() => { try { return localStorage.getItem('reellab-sound') } catch { return null } })()
   const [video, setVideo] = useState(initial)
   const [playing, setPlaying] = useState(false)
@@ -159,6 +159,11 @@ export default function VideoCard({ video: initial, removed }) {
     if (!await confirm('Delete this video?', 'Its likes, comments and bookmarks will also be removed.')) return
     try { await api.delete(`/videos/${video.id}`); toast('Video deleted'); removed?.() } catch (e) { fail(e) }
   }
+  const openStory = event => {
+    if (!storyItems.length || !onOpenStory) return
+    event.preventDefault()
+    onOpenStory(storyItems)
+  }
 
   return <article className="feed-item" ref={container} data-video-id={video.id}>
     <div className="video-frame">
@@ -194,7 +199,7 @@ export default function VideoCard({ video: initial, removed }) {
       </div>
     </div>
     <div className="video-actions">
-      <Link className="action-avatar" to={`/profile/${video.userId}`}><Avatar id={video.userId} name={video.username} type={video.profileType}/></Link>
+      <Link className={`action-avatar ${storyItems.length ? 'has-story' : ''}`} to={`/profile/${video.userId}`} onClick={openStory} aria-label={storyItems.length ? `Open ${video.username}'s Story` : `Open ${video.username}'s profile`}><span className="story-avatar-wrap"><Avatar id={video.userId} name={video.username} type={video.profileType}/>{storyItems.length > 0 && <em aria-hidden="true"><span/></em>}</span>{storyItems.length > 0 && <small className="story-action-label">{user?.id === video.userId ? 'Your story' : 'Story'}</small>}</Link>
       <button className={Number(video.liked) ? 'action-active' : ''} disabled={busy} aria-label={Number(video.liked) ? 'Unlike video' : 'Like video'} onClick={() => react('like')}><span><Heart fill={Number(video.liked) ? 'currentColor' : 'none'}/></span><small>{count(video.likeCount)}</small></button>
       <button aria-label="Open comments" onClick={() => setComments(true)}><span><MessageCircle/></span><small>{count(video.commentCount)}</small></button>
       <button aria-label="Share video" onClick={() => shareVideo(video.id)}><span><Share2/></span><small>Share</small></button>

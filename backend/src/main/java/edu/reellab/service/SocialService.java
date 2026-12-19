@@ -135,6 +135,9 @@ public class SocialService {
         exists("users","user_id",user);
         return db.rows(STORY+" WHERE s.user_id=? AND s.expires_at>SYSTIMESTAMP ORDER BY s.created_at,s.story_id",user);
     }
+    public List<Map<String,Object>> activeStories() {
+        return db.rows(STORY+" WHERE s.expires_at>SYSTIMESTAMP ORDER BY s.created_at DESC,s.story_id DESC");
+    }
     private static double overlayNumber(Double value,double fallback,String field) {
         double normalized=value==null?fallback:value;
         if(!Double.isFinite(normalized)||normalized<0||normalized>100) bad(field+" must be between 0 and 100");

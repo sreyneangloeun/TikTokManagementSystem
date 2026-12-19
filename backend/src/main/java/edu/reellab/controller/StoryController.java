@@ -15,6 +15,9 @@ public class StoryController {
     private final SocialService social;
     public StoryController(SocialService social) { this.social=social; }
 
+    @GetMapping("/active")
+    public Map<String,Object> active() { return Map.of("items",social.activeStories()); }
+
     @PostMapping(consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> create(Authentication auth,

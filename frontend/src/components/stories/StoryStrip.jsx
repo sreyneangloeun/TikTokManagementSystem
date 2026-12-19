@@ -14,7 +14,7 @@ function overlayStyle(story) {
   return { left: `${Number(story.overlayX ?? 50)}%`, top: `${Number(story.overlayY ?? 50)}%`, color: story.overlayColor || '#FFFFFF', fontSize: `${Number(story.overlaySize ?? 24)}px` }
 }
 
-function StoryViewer({ stories, start, close, own, edit, refreshed }) {
+export function StoryViewer({ stories, start, close, own, edit, refreshed }) {
   const [index, setIndex] = useState(start), story = stories[index]
   useEffect(() => { if (story?.id) api.post(`/stories/${story.id}/view`).catch(() => {}) }, [story?.id])
   if (!story) return null
