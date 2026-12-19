@@ -19,8 +19,25 @@ public class StoryController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> create(Authentication auth,
                                      @RequestPart MultipartFile media,
-                                     @RequestParam(defaultValue="") String caption) throws Exception {
-        return social.createStory(auth,media,caption);
+                                     @RequestParam(defaultValue="") String caption,
+                                     @RequestParam(defaultValue="") String overlayText,
+                                     @RequestParam(required=false) Double overlayX,
+                                     @RequestParam(required=false) Double overlayY,
+                                     @RequestParam(required=false) String overlayColor,
+                                     @RequestParam(required=false) Double overlaySize) throws Exception {
+        return social.createStory(auth,media,caption,overlayText,overlayX,overlayY,overlayColor,overlaySize);
+    }
+
+    @PutMapping(value="/{id}",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String,Object> update(@PathVariable long id,Authentication auth,
+                                     @RequestPart(required=false) MultipartFile media,
+                                     @RequestParam(defaultValue="") String caption,
+                                     @RequestParam(defaultValue="") String overlayText,
+                                     @RequestParam(required=false) Double overlayX,
+                                     @RequestParam(required=false) Double overlayY,
+                                     @RequestParam(required=false) String overlayColor,
+                                     @RequestParam(required=false) Double overlaySize) throws Exception {
+        return social.updateStory(id,auth,media,caption,overlayText,overlayX,overlayY,overlayColor,overlaySize);
     }
 
     @GetMapping("/{id}/content")

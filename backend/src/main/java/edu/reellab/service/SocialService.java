@@ -45,7 +45,7 @@ public class SocialService {
         FROM videos v JOIN users u ON u.user_id=v.user_id
         """;
     private static final String STORY = """
-        SELECT s.story_id AS id,s.user_id,s.caption,s.content_type,s.file_size,s.view_count,s.created_at,s.expires_at,
+        SELECT s.story_id AS id,s.user_id,s.caption,s.overlay_text,s.overlay_x,s.overlay_y,s.overlay_color,s.overlay_size,s.content_type,s.file_size,s.view_count,s.created_at,s.expires_at,
         u.username,u.profile_type
         FROM stories s JOIN users u ON u.user_id=s.user_id
         """;
@@ -135,11 +135,34 @@ public class SocialService {
         exists("users","user_id",user);
         return db.rows(STORY+" WHERE s.user_id=? AND s.expires_at>SYSTIMESTAMP ORDER BY s.created_at,s.story_id",user);
     }
-    @Transactional public Map<String,Object> createStory(Authentication auth,MultipartFile media,String caption) throws IOException {
-        storyMedia(media); caption=caption==null?"":caption.strip(); text(caption,0,280,"Story caption");
+    private static double overlayNumber(Double value,double fallback,String field) {
+        double normalized=value==null?fallback:value;
+        if(!Double.isFinite(normalized)||normalized<0||normalized>100) bad(field+" must be between 0 and 100");
+        return normalized;
+    }
+    private static double overlaySize(Double value) {
+        double normalized=value==null?24:value;
+        if(!Double.isFinite(normalized)||normalized<12||normalized>72) bad("Overlay size must be between 12 and 72");
+        return normalized;
+    }
+    private static String overlayColor(String value) {
+        String normalized=value==null||value.isBlank()?"#FFFFFF":value.strip().toUpperCase(Locale.ROOT);
+        if(!normalized.matches("#[0-9A-F]{6}")) bad("Overlay color must be a six-digit hex color");
+        return normalized;
+    }
+    @Transactional public Map<String,Object> createStory(Authentication auth,MultipartFile media,String caption,String overlayText,Double overlayX,Double overlayY,String overlayColor,Double overlaySize) throws IOException {
+        storyMedia(media); caption=caption==null?"":caption.strip(); overlayText=overlayText==null?"":overlayText.strip(); text(caption,0,280,"Story caption"); text(overlayText,0,500,"Overlay text");
+        double x=overlayNumber(overlayX,50,"Overlay X position"), y=overlayNumber(overlayY,50,"Overlay Y position"), fontSize=overlaySize(overlaySize); String color=overlayColor(overlayColor);
         long user=id(auth);
-        long story=db.insert("INSERT INTO stories(user_id,story_data,content_type,file_size,caption,created_at,expires_at) VALUES (?,?,?,?,?,SYSTIMESTAMP,SYSTIMESTAMP+INTERVAL '24' HOUR)","STORY_ID",user,media.getBytes(),media.getContentType(),media.getSize(),caption.isBlank()?null:caption);
+        long story=db.insert("INSERT INTO stories(user_id,story_data,content_type,file_size,caption,overlay_text,overlay_x,overlay_y,overlay_color,overlay_size,created_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,SYSTIMESTAMP,SYSTIMESTAMP+INTERVAL '24' HOUR)","STORY_ID",user,media.getBytes(),media.getContentType(),media.getSize(),caption.isBlank()?null:caption,overlayText.isBlank()?null:overlayText,x,y,color,fontSize);
         return db.one(STORY+" WHERE s.story_id=?",story);
+    }
+    @Transactional public Map<String,Object> updateStory(long story,Authentication auth,MultipartFile media,String caption,String overlayText,Double overlayX,Double overlayY,String overlayColor,Double overlaySize) throws IOException {
+        owns("stories","story_id",story,auth); caption=caption==null?"":caption.strip(); overlayText=overlayText==null?"":overlayText.strip(); text(caption,0,280,"Story caption"); text(overlayText,0,500,"Overlay text");
+        double x=overlayNumber(overlayX,50,"Overlay X position"), y=overlayNumber(overlayY,50,"Overlay Y position"), fontSize=overlaySize(overlaySize); String color=overlayColor(overlayColor);
+        if(media!=null&&!media.isEmpty()) { storyMedia(media); db.write("UPDATE stories SET story_data=?,content_type=?,file_size=? WHERE story_id=?",media.getBytes(),media.getContentType(),media.getSize(),story); }
+        db.write("UPDATE stories SET caption=?,overlay_text=?,overlay_x=?,overlay_y=?,overlay_color=?,overlay_size=? WHERE story_id=?",caption.isBlank()?null:caption,overlayText.isBlank()?null:overlayText,x,y,color,fontSize,story);
+        return db.one(STORY+" WHERE s.story_id=? AND s.expires_at>SYSTIMESTAMP",story);
     }
     public edu.reellab.dto.Media storyMedia(long story) {
         if(db.count("SELECT COUNT(*) FROM stories WHERE story_id=? AND expires_at>SYSTIMESTAMP",story)==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Story expired or not found");

@@ -267,11 +267,11 @@ body { overflow-x: hidden; }
 .story-bubbles::-webkit-scrollbar { display: none; }
 .story-bubble { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 72px; flex: 0 0 72px; padding: 0; background: transparent; color: var(--text); }
 .story-bubble small { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 9px; }
-.story-ring { position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 3px; border: 2px solid var(--border); border-radius: 50%; background: var(--card); }
-.story-ring.active { border-color: var(--primary); box-shadow: 0 0 0 3px #ff335f18; }
-.story-ring .avatar { width: 100%; height: 100%; border: 0; font-size: 14px; }
-.story-ring i, .story-ring em { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); color: white; font-size: 20px; font-style: normal; font-weight: 500; line-height: 18px; }
-.story-ring em { width: 20px; height: 20px; background: var(--card); color: var(--teal); }
+.profile-stories .story-ring { position: relative; display: grid; place-items: center; width: 58px; height: 58px; padding: 3px; border: 2px solid var(--border); border-radius: 50%; background: var(--card); transform: none; }
+.profile-stories .story-ring.active { border-color: var(--primary); box-shadow: 0 0 0 3px #ff335f18; }
+.profile-stories .story-ring .avatar { width: 100%; height: 100%; border: 0; font-size: 14px; }
+.profile-stories .story-ring i, .profile-stories .story-ring em { position: absolute; right: -3px; bottom: -1px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); color: white; font-size: 20px; font-style: normal; font-weight: 500; line-height: 18px; }
+.profile-stories .story-ring em { width: 20px; height: 20px; background: var(--card); color: var(--teal); }
 .story-empty { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; padding: 12px 0; }
 .story-viewer-modal { width: min(92vw, 510px); }
 .story-progress { display: flex; gap: 4px; margin: 0 0 12px; }
@@ -279,20 +279,37 @@ body { overflow-x: hidden; }
 .story-progress span.active { background: var(--primary); }
 .story-viewer-stage { position: relative; display: grid; place-items: center; min-height: min(62vh, 620px); overflow: hidden; border-radius: 12px; background: #08080b; }
 .story-viewer-stage img, .story-viewer-stage video { display: block; width: 100%; max-height: min(62vh, 620px); object-fit: contain; }
+.story-overlay { position: absolute; z-index: 2; max-width: 88%; padding: 5px 10px; border-radius: 6px; font-weight: 700; line-height: 1.15; text-align: center; text-shadow: 0 2px 8px #000b; white-space: pre-wrap; transform: translate(-50%, -50%); user-select: none; }
+.story-overlay.dragging { box-shadow: 0 0 0 2px var(--teal); }
 .story-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #0009; color: white; transform: translateY(-50%); }
 .story-nav-left { left: 12px; }.story-nav-right { right: 12px; }
 .story-viewer-footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-top: 13px; color: var(--text); font-size: 11px; }
 .story-viewer-footer p { margin-top: 5px; color: var(--muted); white-space: pre-wrap; }
 .story-viewer-footer > span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); white-space: nowrap; font-size: 10px; }
 .story-composer-modal { width: min(92vw, 500px); }
+.story-compose-stage { position: relative; display: grid; place-items: center; min-height: 330px; overflow: hidden; border: 1px dashed var(--border); border-radius: 12px; background: #08080b; touch-action: none; }
+.story-compose-stage img, .story-compose-stage video { display: block; width: 100%; max-height: 410px; object-fit: contain; }
+.story-compose-placeholder { display: grid; place-items: center; gap: 10px; color: var(--muted); text-align: center; }
 .story-picker { display: grid; place-items: center; min-height: 250px; gap: 10px; padding: 16px; border: 1px dashed var(--border); border-radius: 12px; background: var(--card); color: var(--muted); text-align: center; cursor: pointer; }
 .story-picker strong { color: var(--text); font-size: 13px; }.story-picker small { font-size: 10px; }
 .story-picker img, .story-picker video { width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; }
+.story-file-button { display: inline-flex; align-items: center; gap: 7px; margin: 12px 0 0; padding: 8px 11px; border: 1px solid var(--border); border-radius: 7px; color: var(--muted); font-size: 10px; cursor: pointer; }
+.story-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.story-editor-grid label, .story-style-controls label { margin: 0; font-size: 10px; }
+.story-editor-grid input, .story-editor-grid textarea { margin-top: 6px; padding: 9px 10px; font-size: 11px; }
+.story-style-controls { display: flex; align-items: flex-end; gap: 14px; margin-top: 12px; }
+.story-style-controls input[type=color] { width: 34px; height: 28px; margin-top: 5px; padding: 2px; }
+.story-size-control { flex: 1; }.story-size-control strong { float: right; color: var(--muted); font-size: 10px; }.story-size-control input[type=range] { display: block; width: 100%; margin-top: 10px; }
+.story-style-controls > small { max-width: 145px; color: var(--muted); font-size: 9px; line-height: 1.4; }
 .story-composer-modal form > label:not(.story-picker) { display: block; margin-top: 16px; font-size: 11px; }
 .story-composer-modal textarea { display: block; width: 100%; margin-top: 7px; }
 .story-composer-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 18px; }
+.story-viewer-meta { display: flex; align-items: center; gap: 10px; }.story-owner-actions { display: flex; gap: 5px; }.story-owner-actions .icon-btn { width: 30px; height: 30px; }.story-owner-actions .danger { color: var(--primary); }
 @media (max-width: 600px) {
   .profile-stories { margin-inline: -4px; padding: 16px; }
   .story-strip-heading h2 { font-size: 12px; }
   .story-viewer-stage { min-height: 54vh; }
+  .story-editor-grid { grid-template-columns: 1fr; gap: 8px; }
+  .story-style-controls { align-items: flex-start; flex-wrap: wrap; }
+  .story-style-controls > small { max-width: none; width: 100%; }
 }

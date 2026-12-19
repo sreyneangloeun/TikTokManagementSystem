@@ -16,6 +16,7 @@ explorer.exe .
 
 6. For an existing deployed schema, run `database/10_video_publication.sql` as REELLAB after connecting to the same `XEPDB1` service. This adds the `VIDEOS.VISIBILITY` and `VIDEOS.STATUS` columns. Restart the backend after the migration. New uploads can then be saved as `DRAFT`, or published as `PUBLIC` or `PRIVATE`; private and draft media are protected by the API.
 7. To enable 24-hour Stories, run `database/11_stories.sql` as REELLAB. Users can upload an image or MP4/WebM story from their profile. Active Stories are shown for 24 hours and then become unavailable automatically.
+8. To enable editable Story overlays, run `database/12_story_overlays.sql` as REELLAB. This adds the movable text, position, color and size fields used by the Story editor.
 
 ORA-12514 usually means the service name is wrong or the PDB is closed. For ORA-01017 check the account, service and password case. ORA-01950 means the schema needs tablespace quota. ORA-00955 indicates a name is already used. Inspect the schema before running any more DDL.
 
